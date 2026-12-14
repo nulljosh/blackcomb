@@ -37,3 +37,6 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 
 ## Ingested 2026-11-18
 - [ ] Vertical tabs and favourites.
+
+## Ingested 2026-12-14
+- [ ] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0.
