@@ -10,14 +10,20 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-26  # the app targets OS 26 and its icon needs Xcode 26
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash  # turns on pipefail; without it `| tail` reported failed tests as passed
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
+      - run: command -v xcodegen || brew install xcodegen
       - run: xcodegen generate
         working-directory: ios
-      - run: xcodebuild test -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO | tail -40
+      - name: Tests on the Mac
+        run: xcodebuild test -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: iPhone build
+        run: xcodebuild build -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO | tail -40
 
   docs:
     runs-on: ubuntu-latest
