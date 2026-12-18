@@ -191,6 +191,8 @@ struct PageView: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         #if os(macOS)
         .padding(.leading, 70).frame(height: 40)
+        // The empty parts of the row drag the window. Behind the controls, so buttons and the address field keep their clicks.
+        .background(Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture()).allowsWindowActivationEvents(true))
         #endif
         .background(page.isPrivate ? AnyShapeStyle(.thickMaterial) : AnyShapeStyle(.bar))
     }
