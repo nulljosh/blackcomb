@@ -171,7 +171,6 @@ struct PageView: View {
             Button { if page.loading { page.web.stopLoading() } else { page.web.reload() } } label: {
                 Image(systemName: page.loading ? "xmark" : "arrow.clockwise")
             }
-            .keyboardShortcut("r", modifiers: .command)
             .accessibilityLabel(page.loading ? "Stop" : "Reload")
             Button {
                 library.toggleBookmark(title: page.title, url: page.address)

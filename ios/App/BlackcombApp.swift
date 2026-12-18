@@ -53,7 +53,12 @@ struct BlackcombApp: App {
                 #endif
             }
             CommandGroup(after: .toolbar) {
-                Button("Zoom In") { tabs.page.zoom(by: 0.1) }.keyboardShortcut("=")
+                Button("Reload Page") { tabs.page.web.reload() }.keyboardShortcut("r")
+                Button("Stop Loading") { tabs.page.web.stopLoading() }.keyboardShortcut(".")
+                Divider()
+            }
+            CommandGroup(after: .toolbar) {
+                Button("Zoom In"){ tabs.page.zoom(by: 0.1) }.keyboardShortcut("=")
                 Button("Zoom Out") { tabs.page.zoom(by: -0.1) }.keyboardShortcut("-")
                 Button("Actual Size") { tabs.page.zoom(by: nil) }.keyboardShortcut("0")
                 Divider()
