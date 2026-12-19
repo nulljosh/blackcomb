@@ -13,6 +13,7 @@ struct BlackcombApp: App {
     #endif
     @StateObject private var services: Services
     @StateObject private var tabs: Tabs
+    @ObservedObject private var settings = Services.shared.settings
     #if os(macOS)
     @ObservedObject private var floating = FloatController.shared
     #endif
@@ -62,6 +63,8 @@ struct BlackcombApp: App {
                 Button("Zoom Out") { tabs.page.zoom(by: -0.1) }.keyboardShortcut("-")
                 Button("Actual Size") { tabs.page.zoom(by: nil) }.keyboardShortcut("0")
                 Divider()
+                Button(settings.sideTabs ? "Show Tabs on Top" : "Show Tabs on the Side") { settings.sideTabs.toggle() }
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
                 Button("Show All Tabs") { services.sheet = .tabs }.keyboardShortcut("\\", modifiers: [.command, .shift])
                 Button("Show Next Tab") { tabs.cycle(1) }.keyboardShortcut(.tab, modifiers: .control)
                 Button("Show Previous Tab") { tabs.cycle(-1) }.keyboardShortcut(.tab, modifiers: [.control, .shift])

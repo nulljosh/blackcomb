@@ -5,6 +5,11 @@ func siteName(_ address: String) -> String {
     URL(string: address)?.host().map(SiteKey.normalise) ?? address
 }
 
+/// The letter a site wears until its icon has been seen.
+func siteLetter(_ address: String) -> String {
+    siteName(address).first(where: { $0.isLetter || $0.isNumber }).map { String($0).uppercased() } ?? "?"
+}
+
 extension SavedPage {
     var host: String { siteName(url) }
 
@@ -138,10 +143,6 @@ private struct Tile: View {
     let icon: Image?
     let action: () -> Void
 
-    private var letter: String {
-        siteName(address).first(where: { $0.isLetter || $0.isNumber }).map { String($0).uppercased() } ?? "?"
-    }
-
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
@@ -150,7 +151,7 @@ private struct Tile: View {
                     if let icon {
                         icon.resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: 36, height: 36)
                     } else {
-                        Text(letter).font(.system(.title, weight: .semibold)).foregroundStyle(Color.accentColor)
+                        Text(siteLetter(address)).font(.system(.title, weight: .semibold)).foregroundStyle(Color.accentColor)
                     }
                 }
                 .frame(width: 60, height: 60)

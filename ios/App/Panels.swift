@@ -130,6 +130,15 @@ struct SettingsView: View {
                 } footer: {
                     Text("Leave the homepage empty and new tabs open the start page: search, reading list, bookmarks and recent pages.")
                 }
+                if canShowSideTabs {
+                    Section {
+                        Toggle("Tabs on the side", isOn: $settings.sideTabs)
+                    } header: {
+                        Text("Tabs")
+                    } footer: {
+                        Text("Lists your favorites and open tabs down the left of the window. Drag a tab to move it.")
+                    }
+                }
                 Section {
                     Toggle("Block trackers and ads", isOn: $settings.blockTrackers)
                 } header: {

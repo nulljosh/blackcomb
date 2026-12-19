@@ -19,6 +19,9 @@ final class Settings: ObservableObject {
         }
     }
 
+    /// Tabs down the side instead of along the top, where the window is wide enough.
+    @Published var sideTabs: Bool { didSet { defaults.set(sideTabs, forKey: "sideTabs") } }
+
     /// Mac only: lets a local agent drive the browser over MCP and a REST API. Off until switched on.
     @Published var automation: Bool {
         didSet {
@@ -30,6 +33,7 @@ final class Settings: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         automation = defaults.bool(forKey: "automation")
+        sideTabs = defaults.bool(forKey: "sideTabs")
         engine = SearchEngine(rawValue: defaults.string(forKey: "engine") ?? "") ?? .google
         // Empty means the start page.
         homepage = defaults.string(forKey: "homepage") ?? ""

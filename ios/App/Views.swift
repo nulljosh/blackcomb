@@ -4,12 +4,30 @@ import WebKit
 struct BrowserView: View {
     @ObservedObject var tabs: Tabs
     @ObservedObject var services: Services
+    @ObservedObject private var settings: Settings
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
+    #else
+    @Environment(\.horizontalSizeClass) private var widthClass
     #endif
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
     @State private var booted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(tabs: Tabs, services: Services) {
+        self.tabs = tabs
+        self.services = services
+        _settings = ObservedObject(wrappedValue: services.settings)
+    }
+
+    /// The side list needs room: always on the Mac, only at full width on iPad.
+    private var sideTabs: Bool {
+        #if os(macOS)
+        settings.sideTabs
+        #else
+        settings.sideTabs && widthClass == .regular
+        #endif
+    }
 
     private var showWelcome: Bool { !hasSeenWelcome && Profile.name == nil }
 
@@ -20,12 +38,18 @@ struct BrowserView: View {
             if let pair = tabs.pair {
                 PairView(tabs: tabs, pair: pair)
             } else {
-                NavigationStack { PageView(tabs: tabs, page: tabs.page, services: services).id(tabs.current) }
+                HStack(spacing: 0) {
+                    if sideTabs { SideTabs(tabs: tabs, services: services); Divider().ignoresSafeArea() }
+                    NavigationStack { PageView(tabs: tabs, page: tabs.page, services: services, sideTabs: sideTabs).id(tabs.current) }
+                }
             }
             #else
             // The chrome row shares the title bar with the window buttons (hiddenTitleBar in BlackcombApp).
-            PageView(tabs: tabs, page: tabs.page, services: services).id(tabs.current)
-                .ignoresSafeArea(.container, edges: .top)
+            HStack(spacing: 0) {
+                if sideTabs { SideTabs(tabs: tabs, services: services); Divider() }
+                PageView(tabs: tabs, page: tabs.page, services: services, sideTabs: sideTabs).id(tabs.current)
+            }
+            .ignoresSafeArea(.container, edges: .top)
             #endif
         }
         // The welcome only covers the browser, so also take it out of focus, keyboard and VoiceOver reach.
@@ -107,8 +131,11 @@ struct PageView: View {
     @ObservedObject private var library: Library
     @ObservedObject private var settings: Settings
     @FocusState private var editing: Bool
+    /// True when the tabs are already listed down the side.
+    let sideTabs: Bool
 
-    init(tabs: Tabs, page: Page, services: Services) {
+    init(tabs: Tabs, page: Page, services: Services, sideTabs: Bool = false) {
+        self.sideTabs = sideTabs
         self.tabs = tabs
         self.page = page
         self.services = services
@@ -121,7 +148,7 @@ struct PageView: View {
     var body: some View {
         VStack(spacing: 0) {
             chrome
-            if tabs.pages.count > 1 { TabStrip(tabs: tabs) }
+            if tabs.pages.count > 1, !sideTabs { TabStrip(tabs: tabs) }
             if services.finding { FindBar(page: page, isShowing: $services.finding) }
             if editing, !page.address.isEmpty, page.address != page.web.url?.absoluteString {
                 Suggestions(query: page.address, library: library, engine: settings.engine) { url in
@@ -189,7 +216,7 @@ struct PageView: View {
         .buttonStyle(.borderless)
         .padding(.horizontal, 10).padding(.vertical, 6)
         #if os(macOS)
-        .padding(.leading, 70).frame(height: 40)
+        .padding(.leading, sideTabs ? 0 : 70).frame(height: 40)   // clear of the window buttons, unless the side list is under them
         // The empty parts of the row drag the window. Behind the controls, so buttons and the address field keep their clicks.
         .background(Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture()).allowsWindowActivationEvents(true))
         #endif
@@ -227,6 +254,9 @@ struct PageView: View {
             Button { tabs.add() } label: { Label("New Tab", systemImage: "plus") }
             Button { tabs.add(isPrivate: true) } label: { Label("New Private Tab", systemImage: "eyeglasses") }
             TabGroupsMenu(tabs: tabs, services: services)
+            if canShowSideTabs {
+                Toggle(isOn: $settings.sideTabs) { Label("Tabs on the Side", systemImage: "sidebar.left") }
+            }
             Button { tabs.close(page) } label: { Label("Close Tab", systemImage: "xmark.square") }
                 .disabled(tabs.pages.count == 1)
             Divider()

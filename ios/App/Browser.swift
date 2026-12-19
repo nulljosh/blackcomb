@@ -283,6 +283,16 @@ final class Tabs: ObservableObject {
         save()
     }
 
+    /// Drag to reorder in the side list.
+    func move(from source: IndexSet, to destination: Int) {
+        pages.move(fromOffsets: source, toOffset: destination)
+    }
+
+    func closeOthers(than page: Page) {
+        current = page.id
+        for other in pages where other.id != page.id { close(other) }
+    }
+
     /// The fire button: every tab closes, history, cookies and site data go, and one fresh tab is left.
     /// Bookmarks, the reading list and site rules stay.
     func burn() async {
