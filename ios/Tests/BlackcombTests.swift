@@ -36,6 +36,23 @@ final class TabsTests: XCTestCase {
     }
     func testNeverClosesLast() { let t = Tabs(services: makeServices()); t.close(t.pages[0]); XCTAssertEqual(t.pages.count, 1) }
 
+    func testMoveAndCloseOthers() {
+        let t = Tabs(services: makeServices())
+        t.add(""); t.add("")
+        let ids = t.pages.map(\.id)
+        t.move(from: IndexSet(integer: 2), to: 0)
+        XCTAssertEqual(t.pages.map(\.id), [ids[2], ids[0], ids[1]])
+        XCTAssertEqual(t.current, ids[2], "moving a tab does not switch tabs")
+        t.closeOthers(than: t.pages[1])
+        XCTAssertEqual(t.pages.map(\.id), [ids[0]])
+        XCTAssertEqual(t.current, ids[0])
+    }
+
+    func testSiteLetter() {
+        XCTAssertEqual(siteLetter("https://www.github.com/"), "G")
+        XCTAssertEqual(siteLetter(""), "?")
+    }
+
     func testLaunchStartsOnStartPage() {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         defaults.set(["https://a.example", "https://b.example"], forKey: "tabs.urls")
@@ -168,9 +185,12 @@ final class SettingsTests: XCTestCase {
         a.engine = .brave
         a.blockTrackers = false
         a.homepage = "https://example.com"
+        XCTAssertFalse(a.sideTabs, "tabs start along the top")
+        a.sideTabs = true
         let b = Settings(defaults: defaults)
         XCTAssertEqual(b.engine, .brave)
         XCTAssertFalse(b.blockTrackers)
+        XCTAssertTrue(b.sideTabs)
         XCTAssertEqual(b.homepage, "https://example.com")
     }
 
