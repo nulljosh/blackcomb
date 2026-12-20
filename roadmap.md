@@ -42,3 +42,6 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 ## Ingested 2026-12-17
 - [ ] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/
 - [ ] (Note "Bugle Blackcomb Atlin") App names only, no detail. Question: which job was this for?
+
+## Ingested 2026-12-19
+- [ ] (Note "Blackcomb") Landing page should show some crazy three.js demo in the hero background, within the existing browser demo. It should show loading some crazy complex sites.
