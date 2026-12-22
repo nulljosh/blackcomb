@@ -1,7 +1,7 @@
 # Blackcomb roadmap
 
 ## Next
-- Next feature after 1.2.0 (picked 2026-12-22): the Share extension below, as 1.3.0. It is the top open item and the one deferred from 1.0.0 as real native functionality. Its build needs a signed extension target and an app group, which are signing changes that need Joshua.
+- Recommended next feature after 1.2.0 (2026-12-22, for Joshua to confirm; not picked yet): the Share extension below, as 1.3.0. It is the top open item and the one deferred from 1.0.0 as real native functionality. Its build needs a signed extension target and an app group, which are signing changes that need Joshua.
 - [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target.
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
 - [ ] App Store preview video: record the app on an iPhone simulator at device size, then cut it for the listing.
@@ -38,7 +38,7 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 ## Ingested 2026-11-18
 
 ## Ingested 2026-12-14
-- [x] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0. Picked: Share extension (see Next).
+- [ ] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0. Recommended: Share extension, pending Joshua's pick (see Next).
 
 ## Ingested 2026-12-17
 - [ ] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/
