@@ -23,7 +23,7 @@ WebKit browser for Mac, iPhone and iPad from one xcodegen target. WebKit does th
 | `ios/App/Float.swift` | Mac only: the always-on-top, see-through, click-through window and menu bar item. |
 | `ios/App/Pair.swift` | iPhone and iPad: two pages in one window. |
 | `ios/App/Automation.swift` | Mac only: local MCP and REST server (127.0.0.1, token, off by default) that lets an agent drive tabs. |
-| `ios/App/Intents.swift` | Shortcuts actions: Open in Blackcomb, Open in Float Window. |
+| `ios/App/Intents.swift` | Shortcuts actions: Open in Blackcomb, Open in Float Window (Mac), Open in Pair (iPhone and iPad). |
 | `ios/Tests/BlackcombTests.swift` | 53 tests (macOS): resolve, tabs, library, settings, site rules, and a real WebKit compile of the blocker rules. |
 | `ios/project.yml` | xcodegen definition for iOS and macOS. |
 | `worker/index.js` | Landing Worker: `/go` frame proxy for the demo and `/api/search`. |

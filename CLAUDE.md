@@ -17,7 +17,7 @@ v1.2.0, WebKit browser. Named after the mountain above Whistler (Blackcomb, 2026
 - `ios/App/Pair.swift`: `PairModel` (split, swap, layout rule) shared; `PairView` is iOS only.
 - `ios/App/Float.swift`: `FloatPrefs` (opacity, click-through, saved frame) shared; `FloatController` and `FloatView` (floating NSPanel plus menu bar item) are macOS only.
 - `ios/App/Automation.swift`: macOS only. `HTTPRequest` parser, `AutomationAPI` (tool table, auth, REST at `/api`, MCP JSON-RPC at `/mcp`, one `respond()` so they cannot drift), `Automation` (NWListener on loopback port 47329, token in `automation-token` beside the library, the tools), `AutomationSection` (Settings). Off by default (`Settings.automation`); `BLACKCOMB_AUTOMATION=1` and `BLACKCOMB_AUTOMATION_PORT` force it on for QA. Needs the `network.server` entitlement. Refuses any request with an Origin header or a Host other than 127.0.0.1/localhost:port, and never lists or acts on private tabs. `Page.perform/load` wait for a load to finish. `Services.agentActive` lights the address bar.
-- `ios/App/Intents.swift`: App Intents (Open in Blackcomb; Open in Float Window on Mac). Links queue in `Services.incoming`.
+- `ios/App/Intents.swift`: App Intents (Open in Blackcomb; Open in Float Window on Mac; Open in Pair on iPhone and iPad). Links queue in `Services.incoming`.
 - `BLACKCOMB_PROFILE=name` env var gives a throwaway library, defaults and cookie store for QA runs.
 - `ios/Tests/BlackcombTests.swift`: resolve, tabs, library, settings, a real WebKit compile of the blocker rules, and (macOS) the automation parser, auth and MCP/REST routing.
 - `worker/index.js`: `/go?u=` demo proxy for the landing (strips frame-blocking headers; GET, iframe-only, no cookies, frame sandboxed without allow-same-origin).
