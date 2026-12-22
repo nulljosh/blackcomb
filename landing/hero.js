@@ -7,11 +7,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>';
   // A fifth field names a live three.js scene that fills the page.
   var SITES = [
-    ['threejs.org/examples/#webgl_points', 'Galaxy, 20,000 stars', 'three.js', '12 trackers blocked', 'galaxy'],
+    ['demo: three.js galaxy', 'Galaxy, 20,000 stars', 'Demo scene, three.js', 'Saved to Reading List', 'galaxy'],
     ['en.wikipedia.org/wiki/Blackcomb_Peak', 'Blackcomb Peak', 'Wikipedia', '12 trackers blocked'],
-    ['threejs.org/examples/#webgl_geometry_terrain', 'Endless terrain', 'three.js', 'Saved to Reading List', 'terrain'],
+    ['demo: three.js terrain', 'Endless terrain', 'Demo scene, three.js', 'Saved to Reading List', 'terrain'],
     ['webkit.org/blog', 'WebKit blog', 'webkit.org', 'Saved to Reading List'],
-    ['threejs.org/examples/#webgl_geometries', 'Torus knot', 'three.js', '3 trackers blocked', 'knot'],
+    ['demo: three.js torus knot', 'Torus knot', 'Demo scene, three.js', 'Saved to Reading List', 'knot'],
     ['news.ycombinator.com', 'Hacker News', 'news.ycombinator.com', '3 matches for "webkit"'],
     ['developer.apple.com/documentation/webkit', 'WebKit documentation', 'Apple Developer', 'Reading aloud, 6 min'],
     ['private tab', 'New private tab', 'Nothing is recorded', 'Private: nothing saved'],
