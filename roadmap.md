@@ -45,3 +45,6 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 
 ## Ingested 2026-12-19
 - [ ] (Note "Blackcomb") Landing page should show some crazy three.js demo in the hero background, within the existing browser demo. It should show loading some crazy complex sites.
+
+## Ingested 2026-12-22
+- [ ] (Note "Blackcomb") Copy iOS (Safari). Search bar at bottom.
