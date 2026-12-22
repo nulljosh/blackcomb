@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     paint = function (ms) {
       var w = cv.clientWidth, h = cv.clientHeight;
-      if (!cur || !w || !h || scrollY > innerHeight * 1.2) return;
+      if (!cur || !w || !h || (!still && scrollY > innerHeight * 1.2)) return;
       if (cv.width !== Math.floor(w * dpr) || cv.height !== Math.floor(h * dpr)) { gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       var m = SCENES[cur][0]; m.rotation.set(SCENES[cur][1], (ms || 0) * .00025, 0); gl.render(m, cam);
     };
