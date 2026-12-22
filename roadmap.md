@@ -4,7 +4,7 @@
 - Recommended next feature after 1.2.0 (2026-12-22, for Joshua to confirm; not picked yet): the Share extension below, as 1.3.0. It is the top open item and the one deferred from 1.0.0 as real native functionality. Its build needs a signed extension target and an app group, which are signing changes that need Joshua.
 - [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target.
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
-- [ ] App Store preview video: record the app on an iPhone simulator at device size, then cut it for the listing.
+- [ ] App Store preview video: record the app on an iPhone simulator at device size, then cut it for the listing. `preview.sh` does both steps; the take itself is still to film.
 - [ ] Submit 1.2.0 for review (iOS and Mac). Needs Joshua's yes; the Mac build carries Automation (network.server entitlement, off by default).
 
 ## Gap matrix (mobbin pass 2026-11-07)
