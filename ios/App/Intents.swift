@@ -29,6 +29,20 @@ struct OpenInFloatIntent: AppIntent {
         return .result()
     }
 }
+#else
+/// Shortcuts action (iPhone and iPad): open a link in the second Pair pane, beside the current tab.
+struct OpenInPairIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open in Pair"
+    static let description = IntentDescription("Opens a link in Blackcomb beside the page you are on.")
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Link") var url: URL
+
+    @MainActor func perform() async throws -> some IntentResult {
+        Services.shared.receive(url, in: .pair)
+        return .result()
+    }
+}
 #endif
 
 struct BlackcombShortcuts: AppShortcutsProvider {
@@ -38,6 +52,9 @@ struct BlackcombShortcuts: AppShortcutsProvider {
         #if os(macOS)
         AppShortcut(intent: OpenInFloatIntent(), phrases: ["Float a link in \(.applicationName)"],
                     shortTitle: "Open in Float Window", systemImageName: "pip")
+        #else
+        AppShortcut(intent: OpenInPairIntent(), phrases: ["Pair a link in \(.applicationName)"],
+                    shortTitle: "Open in Pair", systemImageName: "rectangle.split.2x1")
         #endif
     }
 }

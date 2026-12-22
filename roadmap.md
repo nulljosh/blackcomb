@@ -1,7 +1,7 @@
 # Blackcomb roadmap
 
 ## Next
-- [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target.
+- [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target. Until then the Shortcuts actions Open in Blackcomb and Open in Pair (iPhone and iPad) take a link; the extension itself needs Joshua's yes.
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
 - [ ] App Store preview video: record the app on an iPhone simulator at device size, then cut it for the listing.
 - [ ] Submit 1.2.0 for review (iOS and Mac). Needs Joshua's yes; the Mac build carries Automation (network.server entitlement, off by default).
