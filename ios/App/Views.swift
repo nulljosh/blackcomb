@@ -145,17 +145,30 @@ struct PageView: View {
 
     private var bookmarked: Bool { library.isBookmarked(page.address) }
 
+    /// An iPhone keeps the address bar at the bottom, as Safari does. The Mac and iPad keep it on top.
+    private var bottomBar: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder private var addressSuggestions: some View {
+        if editing, !page.address.isEmpty, page.address != page.web.url?.absoluteString {
+            Suggestions(query: page.address, library: library, engine: settings.engine) { url in
+                page.go(url)
+                editing = false
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            chrome
+            if !bottomBar { chrome }
             if tabs.pages.count > 1, !sideTabs { TabStrip(tabs: tabs) }
             if services.finding { FindBar(page: page, isShowing: $services.finding) }
-            if editing, !page.address.isEmpty, page.address != page.web.url?.absoluteString {
-                Suggestions(query: page.address, library: library, engine: settings.engine) { url in
-                    page.go(url)
-                    editing = false
-                }
-            }
+            if !bottomBar { addressSuggestions }
             if let error = page.errorMessage {
                 Text(error).font(.callout).padding().accessibilityLabel("Page error: " + error)
             }
@@ -163,7 +176,16 @@ struct PageView: View {
             if page.web.url == nil, page.errorMessage == nil {
                 StartView(page: page, services: services)
             } else {
-                WebView(web: page.web).ignoresSafeArea(edges: .bottom)
+                WebView(web: page.web).ignoresSafeArea(edges: bottomBar ? Edge.Set() : .bottom)
+            }
+        }
+        // The bottom inset keeps the web view above the bar and lifts both above the keyboard.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if bottomBar {
+                VStack(spacing: 0) {
+                    addressSuggestions
+                    chrome
+                }
             }
         }
         .navigationTitle(page.title)
