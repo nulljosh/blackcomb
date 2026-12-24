@@ -302,6 +302,7 @@ struct PageView: View {
             #endif
             if let url = page.web.url {
                 ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { copyToPasteboard(url.absoluteString) } label: { Label("Copy Link", systemImage: "link") }
                 Button { openExternally(url) } label: { Label("Open in Default Browser", systemImage: "safari") }
             }
             Divider()

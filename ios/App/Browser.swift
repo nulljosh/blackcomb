@@ -50,6 +50,16 @@ func openExternally(_ url: URL) {
     #endif
 }
 
+/// Puts a link on the clipboard.
+func copyToPasteboard(_ text: String) {
+    #if os(macOS)
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+    #else
+    UIPasteboard.general.string = text
+    #endif
+}
+
 @MainActor
 final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate {
     let id = UUID()
