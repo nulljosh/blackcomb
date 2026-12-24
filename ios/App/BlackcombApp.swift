@@ -99,6 +99,9 @@ struct BlackcombApp: App {
                 #if os(iOS)
                 Button("Pair Two Pages") { tabs.startPair() }.keyboardShortcut("p", modifiers: [.command, .option])
                 #endif
+                Button("Copy Link") { if let url = tabs.page.web.url { copyToPasteboard(url.absoluteString) } }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(tabs.page.web.url == nil)
             }
             CommandMenu("Bookmarks") {
                 Button("Bookmark This Page") {

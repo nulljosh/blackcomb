@@ -39,7 +39,7 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 ## Ingested 2026-11-18
 
 ## Ingested 2026-12-14
-- [ ] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0. Recommended: Share extension, pending Joshua's pick (see Next).
+- [x] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0. Picked (owner said pick one small feature): Copy Link, in the More menu and Site menu (Shift-Cmd-C). The Share extension stays open under Next.
 
 ## Ingested 2026-12-17
 - [ ] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/
