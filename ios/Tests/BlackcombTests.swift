@@ -527,6 +527,22 @@ final class FavoritesSeedTests: XCTestCase {
     }
 }
 
+final class ShareInboxTests: XCTestCase {
+    func testLinksRoundTripAndOnlyWebLinksAreKept() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        ShareInbox.add(URL(string: "https://example.com/a")!, to: defaults)
+        ShareInbox.add(URL(string: "file:///etc/passwd")!, to: defaults)
+        ShareInbox.add(URL(string: "http://example.org")!, to: defaults)
+        XCTAssertEqual(ShareInbox.take(from: defaults).map(\.absoluteString), ["https://example.com/a", "http://example.org"])
+        XCTAssertTrue(ShareInbox.take(from: defaults).isEmpty, "taking clears the inbox")
+    }
+
+    func testNoSuiteMeansNoLinks() {
+        ShareInbox.add(URL(string: "https://example.com")!, to: nil)
+        XCTAssertTrue(ShareInbox.take(from: nil).isEmpty)
+    }
+}
+
 final class DownloadNameTests: XCTestCase {
     func testUniqueAndSafeNames() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

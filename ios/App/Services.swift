@@ -150,6 +150,13 @@ final class Services: ObservableObject {
         incoming.append(IncomingLink(url: url, destination: destination))
     }
 
+    /// Moves links the Share extension left in the app group into `incoming`, as new tabs.
+    func takeShared() {
+        for url in ShareInbox.take(from: UserDefaults(suiteName: ShareInbox.suiteName)) {
+            receive(url, in: .tab)
+        }
+    }
+
     init(directory: URL = Library.defaultDirectory, defaults: UserDefaults = Profile.defaults,
          dataStore: WKWebsiteDataStore? = nil) {
         let settings = Settings(defaults: defaults)
