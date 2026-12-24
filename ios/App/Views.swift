@@ -13,6 +13,7 @@ struct BrowserView: View {
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
     @State private var booted = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     init(tabs: Tabs, services: Services) {
         self.tabs = tabs
@@ -67,6 +68,8 @@ struct BrowserView: View {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { booted = true }
         }
         .onChange(of: services.incoming) { _, _ in drain() }
+        // The Share extension writes while Blackcomb is in the background, so look again on return.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { drain() } }
         #if os(iOS)
         .sheet(item: $services.sheet) { PanelView(sheet: $0, tabs: tabs, services: services) }
         #else
@@ -82,6 +85,7 @@ struct BrowserView: View {
 
     /// Opens links that arrived from Shortcuts or the Share extension.
     private func drain() {
+        services.takeShared()
         let links = services.incoming
         guard !links.isEmpty else { return }
         services.incoming = []
