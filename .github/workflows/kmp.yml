@@ -1,0 +1,22 @@
+name: Kotlin core
+# Compiles and tests the shared Android, Windows and Linux code. No Mac needed.
+on:
+  push:
+    branches: [main]
+    paths: ['kmp/**', '.github/workflows/kmp.yml']
+  pull_request:
+    paths: ['kmp/**', '.github/workflows/kmp.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle jvmTest --console=plain
+        working-directory: kmp
