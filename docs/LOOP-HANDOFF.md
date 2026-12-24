@@ -12,7 +12,7 @@ Close every gap in the mobbin matrix in `roadmap.md` against Safari, Chrome, Ori
 
 ## Next, in order
 1. Joshua's yes, then submit 1.2.0 for review on iOS and Mac with the new listing copy and screenshots.
-2. App Store preview video from an iPhone simulator recording at device size.
+2. App Store preview video: the editing and cutting steps are ready in `preview.sh`. Do not film it until Joshua asks.
 3. iPhone QA in the simulator (only with fresh session usage): start page, tab overview, Pair, downloads to Files, dark mode.
 
 ## Restart prompt

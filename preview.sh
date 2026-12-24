@@ -31,8 +31,15 @@ record)
 cut)
     start="${2:-0}"
     length="${3:-25}"
-    if [ "$length" -lt 15 ] || [ "$length" -gt 30 ]; then
+    case "$length" in
+    1[5-9]|2[0-9]|30) ;;
+    *)
         echo "Length must be 15 to 30 whole seconds." >&2
+        exit 1
+        ;;
+    esac
+    if [ ! -f "$out/raw.mov" ]; then
+        echo "No recording at $out/raw.mov. Run sh preview.sh record, or put a take there." >&2
         exit 1
     fi
     # 886x1920, 30 fps, H.264 with stereo AAC: Apple's portrait iPhone preview format. The sound is silence.
