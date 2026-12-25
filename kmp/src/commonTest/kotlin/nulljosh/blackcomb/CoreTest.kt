@@ -44,6 +44,33 @@ class ResolveTest {
     }
 }
 
+class BookmarksTest {
+    @Test
+    fun toggleAddsThenRemoves() {
+        val bookmarks = Bookmarks()
+        bookmarks.toggle("", "https://one.example")
+        assertEquals(listOf(Bookmark("https://one.example", "https://one.example")), bookmarks.all)
+        bookmarks.toggle("One", "https://one.example")
+        assertTrue(bookmarks.all.isEmpty())
+    }
+}
+
+class SuggestionTest {
+    @Test
+    fun prefixFirstDedupedAndCapped() {
+        val history = History()
+        history.record("Some news about GitHub", "https://news.example.com/github", 1)
+        history.record("GitHub", "https://github.com/", 2)
+        val bookmarks = Bookmarks()
+        bookmarks.toggle("GitHub", "https://github.com/")
+        val hits = suggestions("git", bookmarks.all, history.all)
+        assertEquals(listOf("https://github.com/", "https://news.example.com/github"), hits.map { it.url })
+        assertTrue(suggestions("  ", bookmarks.all, history.all).isEmpty())
+        for (i in 0 until 20) history.record("git $i", "https://e.com/$i", i + 3L)
+        assertEquals(6, suggestions("git", bookmarks.all, history.all).size)
+    }
+}
+
 class HistoryTest {
     @Test
     fun newestFirst() {
