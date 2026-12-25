@@ -537,6 +537,14 @@ final class ShareInboxTests: XCTestCase {
         XCTAssertTrue(ShareInbox.take(from: defaults).isEmpty, "taking clears the inbox")
     }
 
+    func testPairLinksAreKeptApartFromTabLinks() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        ShareInbox.add(URL(string: "https://example.com/pair")!, pair: true, to: defaults)
+        XCTAssertTrue(ShareInbox.take(from: defaults).isEmpty)
+        XCTAssertEqual(ShareInbox.take(pair: true, from: defaults).map(\.absoluteString), ["https://example.com/pair"])
+        XCTAssertTrue(ShareInbox.take(pair: true, from: defaults).isEmpty, "taking clears the inbox")
+    }
+
     func testNoSuiteMeansNoLinks() {
         ShareInbox.add(URL(string: "https://example.com")!, to: nil)
         XCTAssertTrue(ShareInbox.take(from: nil).isEmpty)

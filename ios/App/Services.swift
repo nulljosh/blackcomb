@@ -150,11 +150,12 @@ final class Services: ObservableObject {
         incoming.append(IncomingLink(url: url, destination: destination))
     }
 
-    /// Moves links the Share extension left in the app group into `incoming`, as new tabs.
+    /// Moves links the Share extension left in the app group into `incoming`: new tabs first,
+    /// so a Pair link lands beside the newest one.
     func takeShared() {
-        for url in ShareInbox.take(from: UserDefaults(suiteName: ShareInbox.suiteName)) {
-            receive(url, in: .tab)
-        }
+        let shared = UserDefaults(suiteName: ShareInbox.suiteName)
+        for url in ShareInbox.take(from: shared) { receive(url, in: .tab) }
+        for url in ShareInbox.take(pair: true, from: shared) { receive(url, in: .pair) }
     }
 
     init(directory: URL = Library.defaultDirectory, defaults: UserDefaults = Profile.defaults,
