@@ -35,6 +35,37 @@ class History(private val limit: Int = 500) {
     }
 }
 
+data class Bookmark(val title: String, val url: String)
+
+/** Newest first. Same rules as ios/App/Library.swift. */
+class Bookmarks {
+    private val items = ArrayList<Bookmark>()
+
+    val all: List<Bookmark> get() = items.toList()
+
+    /** Adds the page, or removes it if it is already saved. */
+    fun toggle(title: String, url: String) {
+        if (!items.removeAll { it.url == url }) {
+            items.add(0, Bookmark(if (title.isEmpty()) url else title, url))
+        }
+    }
+}
+
+/**
+ * What the address bar offers as you type: bookmarks, then history, matching the title or the address.
+ * A site whose name starts with what you typed comes first.
+ */
+fun suggestions(query: String, bookmarks: List<Bookmark>, history: List<History.Item>, limit: Int = 6): List<Bookmark> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return emptyList()
+    fun bare(url: String) = url.lowercase().removePrefix("https://").removePrefix("http://").removePrefix("www.")
+    return (bookmarks + history.map { Bookmark(it.title, it.url) })
+        .distinctBy { it.url }
+        .filter { bare(it.url).contains(q) || it.title.lowercase().contains(q) }
+        .sortedBy { if (bare(it.url).startsWith(q)) 0 else 1 }
+        .take(limit)
+}
+
 private const val HEX = "0123456789ABCDEF"
 
 private fun percentEncode(value: String): String {
