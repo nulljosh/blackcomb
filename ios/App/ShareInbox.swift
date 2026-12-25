@@ -7,19 +7,24 @@ enum ShareInbox {
     static let suiteName = "group.com.nulljosh.lucarne"
     static let key = "pendingLinks"
 
-    /// Adds a web link to the inbox. Anything that is not http or https is ignored.
-    static func add(_ url: URL, to defaults: UserDefaults?) {
+    static let pairKey = "pendingPairLinks"
+
+    /// Adds a web link to the inbox, for a new tab or the second Pair pane.
+    /// Anything that is not http or https is ignored.
+    static func add(_ url: URL, pair: Bool = false, to defaults: UserDefaults?) {
         guard let defaults, isWebLink(url) else { return }
-        var pending = defaults.stringArray(forKey: key) ?? []
+        let slot = pair ? pairKey : key
+        var pending = defaults.stringArray(forKey: slot) ?? []
         pending.append(url.absoluteString)
-        defaults.set(pending, forKey: key)
+        defaults.set(pending, forKey: slot)
     }
 
-    /// Returns the waiting links and clears the inbox.
-    static func take(from defaults: UserDefaults?) -> [URL] {
+    /// Returns the waiting links for that destination and clears them.
+    static func take(pair: Bool = false, from defaults: UserDefaults?) -> [URL] {
         guard let defaults else { return [] }
-        let pending = defaults.stringArray(forKey: key) ?? []
-        defaults.removeObject(forKey: key)
+        let slot = pair ? pairKey : key
+        let pending = defaults.stringArray(forKey: slot) ?? []
+        defaults.removeObject(forKey: slot)
         return pending.compactMap(URL.init(string:)).filter(isWebLink)
     }
 

@@ -2,11 +2,13 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Share extension principal class (iPhone and iPad). Takes the web link from Safari's share sheet,
-/// leaves it in the app group inbox (`ShareInbox`), and closes. Blackcomb opens it as a new tab.
+/// asks where it should go, leaves it in the app group inbox (`ShareInbox`), and closes. Blackcomb
+/// opens it in a new tab or the second Pair pane the next time it comes forward.
 ///
 /// Not built yet: this folder is outside the targets in ios/project.yml. When the extension is
 /// registered with Apple (app group, bundle ID, signing), add a share extension target that compiles
-/// this file together with ios/App/ShareInbox.swift, and give it the same app group entitlement.
+/// this file together with ios/App/ShareInbox.swift, uses the Info.plist beside this file, and give
+/// it and the app the same app group entitlement.
 final class ShareViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -21,11 +23,23 @@ final class ShareViewController: UIViewController {
             return
         }
         provider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { item, _ in
-            if let url = item as? URL {
-                ShareInbox.add(url, to: UserDefaults(suiteName: ShareInbox.suiteName))
+            DispatchQueue.main.async {
+                if let url = item as? URL { self.ask(url) } else { self.finish() }
             }
-            DispatchQueue.main.async { self.finish() }
         }
+    }
+
+    private func ask(_ url: URL) {
+        let alert = UIAlertController(title: "Blackcomb", message: url.absoluteString, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Open in New Tab", style: .default) { _ in self.save(url, pair: false) })
+        alert.addAction(UIAlertAction(title: "Open in Pair", style: .default) { _ in self.save(url, pair: true) })
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in self.finish() })
+        present(alert, animated: true)
+    }
+
+    private func save(_ url: URL, pair: Bool) {
+        ShareInbox.add(url, pair: pair, to: UserDefaults(suiteName: ShareInbox.suiteName))
+        finish()
     }
 
     private func finish() {
