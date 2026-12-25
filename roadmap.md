@@ -5,7 +5,6 @@
 - [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target.
 - [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target. Until then the Shortcuts actions Open in Blackcomb and Open in Pair (iPhone and iPad) take a link; the extension itself needs Joshua's yes.
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
-- [x] App Store preview video: prepare the editing and cutting steps only (Joshua's choice). `sh preview.sh cut` makes the listing file from a recording. No video has been filmed yet; `sh preview.sh record` is there for when Joshua wants one.
 - [ ] Submit 1.2.0 for review (iOS and Mac). Needs Joshua's yes; the Mac build carries Automation (network.server entitlement, off by default).
 
 ## Gap matrix (mobbin pass 2026-11-07)
@@ -39,7 +38,6 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 ## Ingested 2026-11-18
 
 ## Ingested 2026-12-14
-- [x] (Note "Blackcomb") "What's next?" Pick the next feature after 1.2.0. Picked (owner said pick one small feature): Copy Link, in the More menu and Site menu (Shift-Cmd-C). The Share extension stays open under Next.
 
 ## Ingested 2026-12-17
 - [ ] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/
