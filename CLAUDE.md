@@ -32,6 +32,8 @@ xcodebuild test -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'pla
 xcodebuild build -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'generic/platform=iOS Simulator'
 ```
 
+Windows and Linux (`kmp/`, Java 17 and Gradle 8.10): `cd kmp && gradle jvmTest` tests the shared code, `gradle run` opens the desktop window.
+
 ## Rules
 
 - Automation is a Mac-only feature that changes the entitlements (`network.server`). Do not attach it to a build under review without Joshua's yes, and keep it off by default.
