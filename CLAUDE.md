@@ -32,7 +32,7 @@ xcodebuild test -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'pla
 xcodebuild build -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'generic/platform=iOS Simulator'
 ```
 
-Windows and Linux (`kmp/`, Java 17 and Gradle 8.10): `cd kmp && gradle jvmTest` tests the shared code, `gradle run` opens the desktop window.
+Windows and Linux (`kmp/`, Java 17 and Gradle 8.10): `cd kmp && gradle jvmTest` tests the shared code, `gradle run` opens the desktop window. The desktop window keeps bookmarks and history in `.blackcomb` in the home folder. There is no Android app yet.
 
 ## Rules
 

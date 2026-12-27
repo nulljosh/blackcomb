@@ -33,6 +33,8 @@ class History(private val limit: Int = 500) {
         items.add(0, Item(if (title.isEmpty()) url else title, url, visited))
         while (items.size > limit) items.removeAt(items.size - 1)
     }
+
+    fun clear() = items.clear()
 }
 
 data class Bookmark(val title: String, val url: String)
