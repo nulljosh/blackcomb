@@ -31,6 +31,20 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: Blackcomb.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Blackcomb-macOS.entitlements
+  # Share extension (iPhone and iPad). Builds on its own; not embedded in Blackcomb until its bundle ID
+  # and app group are registered with Apple, because an unregistered extension would block releases.
+  BlackcombShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: App/ShareInbox.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.lucarne.share
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
   BlackcombTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]
@@ -57,4 +71,9 @@ schemes:
       config: Debug
     archive:
       config: Release
+    shared: true
+  BlackcombShare:
+    build:
+      targets:
+        BlackcombShare: [run]
     shared: true

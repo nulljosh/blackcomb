@@ -5,10 +5,10 @@ import UniformTypeIdentifiers
 /// asks where it should go, leaves it in the app group inbox (`ShareInbox`), and closes. Blackcomb
 /// opens it in a new tab or the second Pair pane the next time it comes forward.
 ///
-/// Not built yet: this folder is outside the targets in ios/project.yml. When the extension is
-/// registered with Apple (app group, bundle ID, signing), add a share extension target that compiles
-/// this file together with ios/App/ShareInbox.swift, uses the Info.plist beside this file, and give
-/// it and the app the same app group entitlement.
+/// Not in the app yet: the BlackcombShare target in ios/project.yml builds it on its own. When the
+/// app group and bundle ID are registered with Apple, give the extension and the iOS app the
+/// `ShareInbox.suiteName` app group entitlement, set up signing for the extension, and add it to the
+/// Blackcomb target's dependencies (iOS only) so it is embedded.
 final class ShareViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
