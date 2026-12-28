@@ -20,3 +20,6 @@ jobs:
         with: { gradle-version: '8.10.2' }
       - run: gradle jvmTest --console=plain
         working-directory: kmp
+      # The Android window is a project of its own. Nothing else would notice if it stopped building.
+      - run: gradle assembleDebug --console=plain
+        working-directory: kmp/android

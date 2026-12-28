@@ -11,7 +11,7 @@ val javafxPlatform = when {
 } + if (System.getProperty("os.arch") == "aarch64") "-aarch64" else ""
 
 kotlin {
-    // Desktop (Windows and Linux) runs on the JVM. Android comes later.
+    // Desktop (Windows and Linux) runs on the JVM. Android is in android/.
     jvm()
 
     sourceSets {
