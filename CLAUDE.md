@@ -33,7 +33,7 @@ xcodebuild test -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'pla
 xcodebuild build -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'generic/platform=iOS Simulator'
 ```
 
-Windows and Linux (`kmp/`, Java 17 and Gradle 8.10): `cd kmp && gradle jvmTest` tests the shared code, `gradle run` opens the desktop window. The desktop window keeps bookmarks and history in `.blackcomb` in the home folder. The Android app is its own project in `kmp/android/` (needs the Android SDK): `cd kmp/android && gradle assembleDebug`. It compiles the shared code and `Store.kt` from `kmp/src`. CI does not build it, and it has no app icon yet.
+Windows and Linux (`kmp/`, Java 17 and Gradle 8.10): `cd kmp && gradle jvmTest` tests the shared code, `gradle run` opens the desktop window. The desktop window keeps bookmarks and history in `.blackcomb` in the home folder. The Android app is its own project in `kmp/android/` (needs the Android SDK): `cd kmp/android && gradle assembleDebug`. It compiles the shared code and `Store.kt` from `kmp/src`. The Kotlin core check builds it, and it has no app icon yet.
 
 ## Rules
 
