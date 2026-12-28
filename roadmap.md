@@ -39,7 +39,7 @@ Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, Duck
 ## Ingested 2026-12-14
 
 ## Ingested 2026-12-17
-- [ ] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/ Judged from that tagline only, the site has not been opened: Blackcomb's answer is Automation on the Mac (your own AI agent reads, clicks and types in your normal tabs; off by default). A built-in assistant stays out, as AI chat is skipped on purpose in the gap matrix above. Left: open the site and add any other gap to the matrix.
+- [x] (Note "Blackcomb") Look at Aside, "the browser built to do real work for you". Link only, no comment given. https://aside.com/ Opened the site on 2026-12-28. What it adds beyond the tagline (scheduled routines, an assistant that works with files and other apps) is all part of a built-in assistant, which is skipped on purpose; Automation on the Mac is Blackcomb's answer. No new gap for the matrix.
 
 ## Ingested 2026-12-19
 - [ ] (Note "Blackcomb") Landing page should show some crazy three.js demo in the hero background, within the existing browser demo. It should show loading some crazy complex sites.
