@@ -2,7 +2,7 @@ import Foundation
 
 /// Links the Share extension leaves for the app. The extension and the app share one app group
 /// suite, so the extension writes here and the app takes the links the next time it comes forward.
-/// The app group must be registered with Apple before the extension ships (see roadmap.md, Share extension).
+/// The app group is registered with Apple; both entitlements files name it.
 enum ShareInbox {
     static let suiteName = "group.com.nulljosh.lucarne"
     static let key = "pendingLinks"
