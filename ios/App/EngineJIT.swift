@@ -255,8 +255,8 @@ let remainderCall: @convention(c) (Double, Double) -> Double = { jsRemainder($0,
 let powerCall: @convention(c) (Double, Double) -> Double = { jsPower($0, $1) }
 let roundCall: @convention(c) (Double) -> Double = { jsRound($0) }
 let int32Call: @convention(c) (Double) -> Int = { Int(jsInt32($0)) }
-let maxCall: @convention(c) (Double, Double) -> Double = { $0 != $0 || $1 != $1 ? .nan : Double.maximum($0, $1) }
-let minCall: @convention(c) (Double, Double) -> Double = { $0 != $0 || $1 != $1 ? .nan : Double.minimum($0, $1) }
+let maxCall: @convention(c) (Double, Double) -> Double = { jsMax($0, $1) }
+let minCall: @convention(c) (Double, Double) -> Double = { jsMin($0, $1) }
 let atan2Call: @convention(c) (Double, Double) -> Double = { atan2($0, $1) }
 let hypotCall: @convention(c) (Double, Double) -> Double = { jsHypot([$0, $1]) }
 let libm: [String: @convention(c) (Double) -> Double] = [
@@ -521,7 +521,11 @@ private struct IntelAssembler {
         rarely { a in a.mark(big); a.out(unsafeBitCast(int32Call, to: UInt.self)); a.jump(fine) }
     }
     private mutating func bits(_ i: FastUnit.Ins, _ finish: [UInt8], unsigned: Bool = false) {
+        // Working out the first may go through Swift, and the second is still to be read.
+        let after = needed
+        if let h = held[i.b], !needed.contains(where: { $0.slot == i.b }) { needed.append((i.b, h)) }
         integer(i.c); push(Self.rax)
+        needed = after
         integer(i.b); pop(Self.rcx)
         bytes += finish                       // works on eax and cl
         if unsigned { byte(0x89, 0xC0) }      // clears the top half, so it reads as a positive number

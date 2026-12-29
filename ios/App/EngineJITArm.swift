@@ -51,7 +51,8 @@ struct ArmAssembler {
     private mutating func compareWhole(_ a: Int, _ b: Int) { put(0xEB00_001F, 0, a, b) }
 
     // Doubles
-    private mutating func move(_ d: Int, _ n: Int) { if d != n { put(0x1E60_4000, d, n) } }
+    /// Copied as a whole vector register: the chip does that by renaming, at no cost, but takes two steps to copy a double.
+    private mutating func move(_ d: Int, _ n: Int) { if d != n { put(0x4EA0_1C00, d, n, n) } }
     private mutating func compare(_ a: Int, _ b: Int) { put(0x1E60_2000, 0, a, b) }
     private mutating func compareNought(_ a: Int) { put(0x1E60_2008, 0, a) }
     /// The register a slot lives in, or `spare` with its value.
@@ -274,7 +275,9 @@ struct ArmAssembler {
         if among { goesIn(i) } else if divisibility { divides(i); flag = head.op == .ifEqualK ? .equal : .notEqual } else { flag = test(head) }
         guard let sides else { jump(if: flag, f * 100_000 + Int(head.a)); return 2 }
         // Both sides are worked out, their answers kept apart, and one is picked. Sums leave the flags alone.
-        for (range, slot, d) in [(sides.first, Int32(-2), 6), (sides.other, Int32(-3), 7)] {
+        // The second side's answer goes straight where it belongs: by then everything that was there has been read.
+        let result = code[sides.other.upperBound - 1].a, d = held[result] ?? 7
+        for (range, slot, d) in [(sides.first, Int32(-2), 6), (sides.other, Int32(-3), d)] {
             held[slot] = d
             for k in range {
                 var step = code[k]
@@ -283,10 +286,9 @@ struct ArmAssembler {
             }
         }
         held[-2] = nil; held[-3] = nil
-        let result = code[sides.other.upperBound - 1].a, d = place(result)
-        // The jump would go to the second side.
-        if among { put(0x2E60_1C00, 4, head.op == .ifEqualK ? 7 : 6, head.op == .ifEqualK ? 6 : 7); move(d, 4) }
-        else { put(0x1E60_0C00 | flag.rawValue << 12, d, 7, 6) }
+        // The jump would go to the second side, so when it is not wanted the first is put over it.
+        if among { put(head.op == .ifEqualK ? 0x2EE0_1C00 : 0x2EA0_1C00, d, 6, 4) }
+        else { put(0x1E60_0C00 | flag.rawValue << 12, d, d, 6) }
         store(result, d)
         return sides.other.upperBound - n
     }

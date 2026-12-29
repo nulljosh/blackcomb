@@ -1855,7 +1855,7 @@ final class Machine {
                     var best = start
                     for n in a.indices {
                         let v = try number(a, n)
-                        if v.isNaN || best.isNaN { best = .nan } else { best = name == "max" ? Double.maximum(best, v) : Double.minimum(best, v) }
+                        best = name == "max" ? jsMax(best, v) : jsMin(best, v)
                     }
                     return .number(best)
                 }

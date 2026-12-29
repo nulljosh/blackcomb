@@ -151,10 +151,10 @@ final class FastStack {
             case .round: r[Int(i.pointee.a)] = jsRound(r[Int(i.pointee.b)])
             case .max:
                 let x = r[Int(i.pointee.b)], y = r[Int(i.pointee.c)]
-                r[Int(i.pointee.a)] = x != x || y != y ? .nan : Double.maximum(x, y)
+                r[Int(i.pointee.a)] = jsMax(x, y)
             case .min:
                 let x = r[Int(i.pointee.b)], y = r[Int(i.pointee.c)]
-                r[Int(i.pointee.a)] = x != x || y != y ? .nan : Double.minimum(x, y)
+                r[Int(i.pointee.a)] = jsMin(x, y)
             case .atan2: r[Int(i.pointee.a)] = Foundation.atan2(r[Int(i.pointee.b)], r[Int(i.pointee.c)])
             case .hypot: r[Int(i.pointee.a)] = jsHypot([r[Int(i.pointee.b)], r[Int(i.pointee.c)]])
             case .maths: r[Int(i.pointee.a)] = FastCompiler.slowMaths[Int(i.pointee.c)].1(r[Int(i.pointee.b)])
@@ -297,6 +297,14 @@ func jsHypot(_ values: [Double]) -> Double {
         sum = next
     }
     return sum.squareRoot() * largest
+}
+
+/// JavaScript puts -0 below 0, so when two numbers are equal only their signs can differ, and the bits settle it.
+@inline(__always) func jsMax(_ x: Double, _ y: Double) -> Double {
+    x != x || y != y ? .nan : x == y ? Double(bitPattern: x.bitPattern & y.bitPattern) : x > y ? x : y
+}
+@inline(__always) func jsMin(_ x: Double, _ y: Double) -> Double {
+    x != x || y != y ? .nan : x == y ? Double(bitPattern: x.bitPattern | y.bitPattern) : x < y ? x : y
 }
 
 @inline(__always) func jsRound(_ x: Double) -> Double {
