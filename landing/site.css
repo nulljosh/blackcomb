@@ -52,7 +52,16 @@ h1{font-size:clamp(2.5rem,7.4vw,5.2rem);font-weight:700;letter-spacing:-.035em;l
 .cell h3{font-size:1.2rem;line-height:1.3}
 .cell p:last-child{margin-top:10px;color:var(--pale);font-size:15px;line-height:22px}
 @media (max-width:900px){.cells{grid-template-columns:1fr 1fr}}
-@media (max-width:600px){.cells{grid-template-columns:1fr}}
+/* A phone gets one list with hairlines, not nine tall cards. */
+@media (max-width:600px){
+.cells{grid-template-columns:1fr;gap:0;margin:40px 16px 0;padding:0;border-radius:20px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cell{padding:16px 20px;border-radius:0;background:none;box-shadow:none}
+.cell+.cell{border-top:1px solid rgba(255,255,255,.12)}
+.cell:nth-child(n+3) .label{display:none}
+.cell h3{font-size:17px;line-height:24px}
+.cell p:last-child{margin-top:4px}
+.band{padding-bottom:48px}
+}
 
 /* the browser tab in the window (filled by hero.js) */
 .bk{height:100%;position:relative;background:var(--bar);display:flex;flex-direction:column}
@@ -158,3 +167,15 @@ h1{font-size:clamp(2.5rem,7.4vw,5.2rem);font-weight:700;letter-spacing:-.035em;l
 .speed thead th{font-weight:600}
 .speed .win{color:var(--accent);font-weight:700}
 @media (max-width:560px){.speed{padding-top:56px}.speed table{font-size:13px}.speed th,.speed td{padding:12px 4px}}
+
+/* The race as a scoreboard; the full table waits behind a tap. */
+.score{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:760px;margin:32px auto 0;padding:0}
+.score li{display:flex;flex-direction:column;gap:4px;padding:24px 20px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+.score b{font-size:56px;line-height:60px;font-variant-numeric:tabular-nums;color:var(--accent)}
+.score li:last-child b{color:var(--dim)}
+.score strong{font-size:19px;line-height:24px}
+.score span{font-size:15px;line-height:22px;color:var(--dim)}
+.speed .small{font-size:13px;line-height:20px}
+.speed details{margin-top:24px}
+.speed summary{cursor:pointer;color:var(--accent);padding:12px;font-size:15px}
+@media (max-width:600px){.score{grid-template-columns:1fr;gap:8px}.score li{display:grid;grid-template-columns:48px 1fr;column-gap:16px;padding:16px 20px;text-align:left}.score b{grid-row:span 2;align-self:center;font-size:40px;line-height:44px}}

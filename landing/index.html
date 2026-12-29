@@ -20,7 +20,7 @@
 <link rel="canonical" href="https://blackcomb.jaybulb.com">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=15">
+<link rel="stylesheet" href="site.css?v=16">
 <script src="hero.js?v=9" defer></script>
 <script src="mountains.js?v=3" defer></script>
 </head>
@@ -59,7 +59,14 @@
 
 <section class="speed" id="speed">
   <h2>Quick at sums.</h2>
-  <p>Coming in the next Mac version: our own engine turns heavy maths in the address bar into machine code. Web pages still run on WebKit.</p>
+  <p>We raced our maths engine against the ones inside Safari, Chrome and Firefox. Eight races.</p>
+  <ul class="score">
+    <li><b>4</b><strong>Wins</strong><span>Counting, prime numbers and roots. We finish first.</span></li>
+    <li><b>2</b><strong>Close seconds</strong><span>Just behind Chrome.</span></li>
+    <li><b>2</b><strong>Big losses</strong><span>Words and records. The others are over 25 times faster.</span></li>
+  </ul>
+  <p class="small">This is for sums typed in the address bar, coming in the next Mac version. Web pages run on WebKit, like in Safari.</p>
+  <details><summary>Show the numbers</summary>
   <div class="speed-box"><table>
     <caption>Milliseconds, lower is better. The fastest is in blue.</caption>
     <thead><tr><td></td><th scope="col">Blackcomb</th><th scope="col">Safari</th><th scope="col">Chrome</th><th scope="col">Firefox</th></tr></thead>
@@ -75,6 +82,7 @@
     </tbody>
   </table></div>
   <p class="credit">Best of nine runs on a 2017 Intel iMac, December 2026, with start-up time taken off. We ran each browser&rsquo;s JavaScript engine on its own: the one in macOS 13 for Safari, Node 26 for Chrome, the 162 shell for Firefox. Objects and text are where we are still far behind.</p>
+  </details>
 </section>
 
 <section class="shots" id="shots">
