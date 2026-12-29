@@ -66,9 +66,13 @@ final class SiteRules: ObservableObject {
     init(directory: URL) {
         file = directory.appendingPathComponent("site-rules.json")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if let data = try? Data(contentsOf: file),
-           let saved = try? JSONDecoder().decode([String: SiteRule].self, from: data) {
-            rules = saved
+        if let data = try? Data(contentsOf: file) {
+            if let saved = try? JSONDecoder().decode([String: SiteRule].self, from: data) {
+                rules = saved
+            } else {
+                // Keep a copy of a file we cannot read, so the next save cannot destroy it.
+                try? FileManager.default.copyItem(at: file, to: file.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
+            }
         }
     }
 

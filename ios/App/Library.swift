@@ -138,8 +138,12 @@ final class Library: ObservableObject {
     // MARK: Storage
 
     private func load<T: Decodable>(_ name: String) -> T? {
-        guard let data = try? Data(contentsOf: directory.appendingPathComponent(name)) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+        let file = directory.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        if let value = try? JSONDecoder().decode(T.self, from: data) { return value }
+        // Keep a copy of a file we cannot read, so the next save cannot destroy it.
+        try? FileManager.default.copyItem(at: file, to: file.appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970))"))
+        return nil
     }
 
     private func save<T: Encodable>(_ value: T, to name: String) {
