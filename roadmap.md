@@ -1,8 +1,7 @@
 # Blackcomb roadmap
 
 ## Next
-- Recommended next feature after 1.2.0 (2026-12-22, for Joshua to confirm; not picked yet): the Share extension below, as 1.3.0. It is the top open item and the one deferred from 1.0.0 as real native functionality. Its build needs a signed extension target and an app group, which are signing changes that need Joshua.
-- [ ] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane. Dropped from 1.0.0 because it needs an app group and a signed extension target. The code and the `BlackcombShare` target are written but not in the app. Left: register `group.com.nulljosh.lucarne` and `com.nulljosh.lucarne.share` with Apple, then add the app group entitlement and signing, and embed the extension. Until then the Shortcuts actions Open in Blackcomb and Open in Pair (iPhone and iPad) take a link.
+- [x] Share extension: send a link from Safari to a Blackcomb tab or the second Pair pane (2.1.0).
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
 - [x] Submit 2.0.0 for review (iOS and Mac), 2026-12-29. It replaces the 1.2.0 submission.
 

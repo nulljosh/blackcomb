@@ -31,14 +31,18 @@ for n in 1 2 3 4 5 6 7 8 9 10; do keys && break; [ $n = 10 ] && { echo "codesign
 # ours <project entitlements> <out> <app id key>: what the project asks for, plus the ids the store wants in the signature
 ours() {
   cp "$1" "$2"; /usr/libexec/PlistBuddy -c "Delete :application-identifier" "$2" 2>/dev/null || true
-  /usr/libexec/PlistBuddy -c "Add :$3 string $TEAM.$ID" -c "Add :com.apple.developer.team-identifier string $TEAM" "$2"
+  /usr/libexec/PlistBuddy -c "Add :$3 string $TEAM.${4:-$ID}" -c "Add :com.apple.developer.team-identifier string $TEAM" "$2"
 }
 
 echo "iPhone"
 mkdir "$WORK/Payload"; ditto -x -k "$IN/Blackcomb-iOS.zip" "$WORK/Payload"; APP="$WORK/Payload/Blackcomb.app"
-[ "$(defaults read "$APP/Info.plist" CFBundleIdentifier)" = $ID ] && [ ! -d "$APP/PlugIns" ] || { echo "not Blackcomb, or it has an extension nothing here signs"; exit 1; }
+[ "$(defaults read "$APP/Info.plist" CFBundleIdentifier)" = $ID ] && [ "$(ls "$APP/PlugIns")" = BlackcombShare.appex ] || { echo "not Blackcomb, or its extensions aren't the ones signed here"; exit 1; }
 VERSION=$(defaults read "$APP/Info.plist" CFBundleShortVersionString)
 cp "$PRO/IOS.profile" "$APP/embedded.mobileprovision"; xattr -cr "$APP"; chmod -R a+rX "$APP"
+# the Share extension first: the app's signature covers it
+EXT="$APP/PlugIns/BlackcombShare.appex"; cp "$PRO/SHARE.profile" "$EXT/embedded.mobileprovision"
+ours "$HERE/../ios/ShareExtension/Share.entitlements" "$WORK/s.plist" application-identifier $ID.share
+codesign --force --timestamp --entitlements "$WORK/s.plist" -s "$WHO" "$EXT"
 ours "$HERE/../ios/Blackcomb.entitlements" "$WORK/i.plist" application-identifier
 codesign --force --timestamp --entitlements "$WORK/i.plist" -s "$WHO" "$APP"
 codesign --verify --strict "$APP"
