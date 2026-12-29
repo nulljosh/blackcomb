@@ -8,8 +8,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // A fifth field names a live three.js scene that fills the page.
   // Made-up sites with their own words, so nobody else's pages or names are copied. A fifth field names a 3D scene.
   var SITES = [
-    ['demo: three.js galaxy', 'Galaxy, 20,000 stars', 'Demo scene, three.js', 'Saved to Reading List', 'galaxy'],
     ['dailysummit.example', 'The Daily Summit', 'news', '31 trackers blocked'],
+    ['demo: three.js galaxy', 'Galaxy, 20,000 stars', 'Demo scene, three.js', 'Saved to Reading List', 'galaxy'],
     ['demo: three.js terrain', 'Endless terrain', 'Demo scene, three.js', 'Saved to Reading List', 'terrain'],
     ['peakpedia.example/Blackcomb', 'Blackcomb Peak', 'wiki', 'Reading aloud, 4 min'],
     ['treeline.example', 'Treeline', 'forum', '3 matches for "snow"'],
@@ -79,9 +79,9 @@ document.addEventListener('DOMContentLoaded', function () {
       pill.textContent = s[3];
       var text = priv ? 'Private' : s[0];
       if (still || first) { url.textContent = text; load.className = 'bk-load done'; a.classList.add('loaded', 'done'); return wait(first ? 2600 + i * 400 : 0); }
-      return text.split('').reduce(function (q, ch, c) { return q.then(function () { url.textContent = text.slice(0, c + 1); return wait(45); }); }, wait(300))
-        .then(function () { load.style.transform = 'scaleX(1)'; return wait(900); })
-        .then(function () { load.className = 'bk-load done'; a.classList.add('loaded'); return wait(900); })
+      return text.split('').reduce(function (q, ch, c) { return q.then(function () { url.textContent = text.slice(0, c + 1); return wait(28); }); }, wait(120))
+        .then(function () { load.style.transform = 'scaleX(1)'; return wait(380); })
+        .then(function () { load.className = 'bk-load done'; a.classList.add('loaded'); return wait(700); })
         .then(function () { a.classList.add('done'); return wait(s[4] ? 6000 : 3400); });
     }
     if (still) play(); else play(true).then(function loop() { return play().then(loop); });
