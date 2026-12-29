@@ -33,7 +33,7 @@ jobs:
   test:
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: macos-26  # the app targets OS 26 and its icon needs Xcode 26
+    runs-on: macos-26-intel  # OS 26 for the app and its icon; the M chip Macs are often all taken
     timeout-minutes: 25
     defaults:
       run:
