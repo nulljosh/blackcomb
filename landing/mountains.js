@@ -4,7 +4,7 @@
   var NS = 'http://www.w3.org/2000/svg';
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  var scenes = [], frame = 0, last = 0;
+  var scenes = [], frame = 0, last = 0, paused = false;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function make(tag, attrs, parent, before) {
@@ -35,7 +35,7 @@
   }
 
   function run() {
-    if (!frame && !still && !document.hidden && scenes.some(function (s) { return s.on; })) frame = requestAnimationFrame(step);
+    if (!frame && !still && !paused && !document.hidden && scenes.some(function (s) { return s.on; })) frame = requestAnimationFrame(step);
   }
   function step(now) {
     var dt = last ? Math.min((now - last) / 1000, .05) : .016;
@@ -44,6 +44,7 @@
     run();
   }
   document.addEventListener('visibilitychange', function () { last = 0; run(); });
+  document.addEventListener('blackcomb:pause', function (e) { paused = e.detail; if (paused) { cancelAnimationFrame(frame); frame = 0; } last = 0; run(); });
 
   function tick(s, dt, t) {
     var ease = Math.min(1, dt * 7);
@@ -212,6 +213,9 @@
     });
     head.addEventListener('pointercancel', function () { end(); s.wind = null; });
     head.addEventListener('pointerleave', function () { s.wind = null; want = 0; });
+    document.addEventListener('blackcomb:ski', function () { ski(s, { x: 640 + Math.random() * 320, y: 700 + Math.random() * 90 }); });
+    var hours = [.86, 0, .25, .5, .7], hour = 0;   // dusk, night, dawn, noon, and back to the afternoon it starts on
+    document.addEventListener('blackcomb:turn', function () { daylight(hours[hour++ % hours.length]); });
     if (!still) s.seen = function () { setTimeout(function () { if (!s.skiers.length) ski(s, { x: 880, y: 735 }); }, 1600); };
   }
 

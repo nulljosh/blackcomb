@@ -3,34 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blackcomb — a web browser</title>
-<meta name="description" content="A WebKit browser for Mac, iPhone and iPad. Address bar, back, forward, reload, tabs. Nothing else until there's a reason.">
+<title>Blackcomb: a web browser for Mac, iPhone and iPad</title>
+<meta name="description" content="A free, open source web browser for Mac, iPhone and iPad, built on WebKit. Float a page above your apps, or read two at once.">
+<meta name="apple-itunes-app" content="app-id=6809355192">
 <meta name="theme-color" content="#0A2A6B">
-<meta property="og:title" content="Blackcomb — a web browser">
-<meta property="og:description" content="A text field and a WebKit view. Mac, iPhone, iPad.">
+<meta property="og:title" content="Blackcomb: a web browser">
+<meta property="og:description" content="A free, open source web browser for Mac, iPhone and iPad, built on WebKit. Float a page above your apps, or read two at once.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://blackcomb.jaybulb.com">
 <meta property="og:image" content="https://blackcomb.jaybulb.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Blackcomb — a web browser">
-<meta name="twitter:description" content="A text field and a WebKit view. Mac, iPhone, iPad.">
+<meta name="twitter:title" content="Blackcomb: a web browser">
+<meta name="twitter:description" content="A free, open source web browser for Mac, iPhone and iPad, built on WebKit. Float a page above your apps, or read two at once.">
 <link rel="canonical" href="https://blackcomb.jaybulb.com">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=13">
-<script src="hero.js?v=8" defer></script>
-<script src="mountains.js?v=2" defer></script>
+<link rel="stylesheet" href="site.css?v=14">
+<script src="hero.js?v=9" defer></script>
+<script src="mountains.js?v=3" defer></script>
 </head>
 <body id="top">
+<a class="skip" href="#features">Skip to features</a>
 <header class="hero" id="hero">
   <div class="copy" id="copy">
     <img src="icon.svg?v=2" alt="">
     <h1>A browser, up high.</h1>
-    <p>Blackcomb. WebKit for Mac, iPhone and iPad. Nothing in the way.</p>
-    <div class="cta"><a class="btn" href="#features">See what it does</a><a class="btn ghost" href="https://github.com/nulljosh/blackcomb">Source</a></div>
-    <p class="hint">Tap the mountain to ski it. Drag sideways to turn the day.</p>
+    <p>Blackcomb. A free browser for Mac, iPhone and iPad. Nothing in the way.</p>
+    <div class="cta"><a class="btn" href="https://apps.apple.com/app/id6809355192">Get it on the App Store</a><a class="btn ghost" href="https://github.com/nulljosh/blackcomb">Source</a></div>
+    <div class="play" role="group" aria-label="Play with the mountain"><button type="button" data-do="ski">Ski the mountain</button><button type="button" data-do="turn">Turn the day</button><button type="button" data-do="pause" aria-pressed="false">Pause motion</button></div>
   </div>
   <div class="window" aria-hidden="true" inert><div class="bwall" id="bwall"></div></div>
   <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3B5"/><stop offset=".5" stop-color="#FF9C73"/><stop offset="1" stop-color="#B95A93"/></linearGradient><linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#8FB6E8"/></linearGradient><radialGradient id="sun"><stop offset="0" stop-color="#FFE3B5" stop-opacity=".95"/><stop offset=".32" stop-color="#FFB38A" stop-opacity=".5"/><stop offset="1" stop-color="#FF9C73" stop-opacity="0"/></radialGradient></defs><g class="layer" data-depth=".34"><circle cx="1030" cy="575" r="380" fill="url(#sun)"/></g><g class="layer" data-depth=".3" fill="#fff"><circle cx="150" cy="130" r="4"/><circle cx="300" cy="66" r="3"/><circle cx="96" cy="300" r="3"/><circle cx="250" cy="250" r="2.5"/><circle cx="640" cy="90" r="2"/><circle cx="990" cy="120" r="2"/><circle cx="1340" cy="80" r="3"/><circle cx="1490" cy="230" r="2.5"/><circle cx="1215" cy="190" r="2"/><circle cx="1395" cy="345" r="2"/></g><g class="layer" data-depth=".22"><path fill="#8A5BA6" d="M860 930 L1190 590 L1520 930 Z"/><path fill="#FFB38A" d="M1190 590 L1137 746 L1220 831 L1160 930 H1520 Z"/><path fill="#4A72B5" d="M60 930 L360 660 L660 930 Z"/><path fill="#8FB6E8" d="M360 660 L312 784 L387 852 L333 930 H660 Z"/></g><g class="layer" data-depth=".12"><path fill="url(#snow)" d="M264 985 L800 520 L872 652 L824 732 L912 826 L872 985 Z"/><path fill="url(#glow)" d="M800 520 L1232 985 L872 985 L912 826 L824 732 L872 652 Z"/><path fill="#6E98D6" opacity=".55" d="M800 520 L728 656 L776 717 L688 807 L264 985 L584 713 Z"/></g><g class="layer" data-depth=".05"><path fill="#0B2C5E" d="M70 686 L111 821 H29 Z M70 724 L121 866 H19 Z"/><path fill="#0B2C5E" d="M150 745 L181 846 H119 Z M150 773 L188 880 H112 Z"/><path fill="#0B2C5E" d="M232 753 L258 839 H206 Z M232 777 L265 868 H199 Z"/><path fill="#0B2C5E" d="M340 794 L359 857 H321 Z M340 812 L364 878 H316 Z"/><path fill="#0B2C5E" d="M1262 776 L1284 848 H1240 Z M1262 796 L1289 872 H1235 Z"/><path fill="#0B2C5E" d="M1365 702 L1401 822 H1329 Z M1365 736 L1411 862 H1319 Z"/><path fill="#0B2C5E" d="M1450 748 L1479 844 H1421 Z M1450 775 L1486 876 H1414 Z"/><path fill="#0B2C5E" d="M1540 668 L1583 810 H1497 Z M1540 708 L1594 858 H1486 Z"/><path fill="#0B2C5E" d="M634 780 L655 849 H613 Z M634 799 L660 872 H608 Z"/><path fill="#0B2C5E" d="M668 814 L682 860 H654 Z M668 827 L686 876 H650 Z"/><path fill="#0B2C5E" d="M940 804 L956 856 H924 Z M940 819 L960 874 H920 Z"/><path fill="#0B2C5E" d="M978 768 L1001 843 H955 Z M978 789 L1006 868 H950 Z"/></g><path d="M-20 862 C 220 815 470 872 750 846 C 1050 815 1330 872 1620 835 V920 H-20 Z" fill="#071F47"/><path fill="#071F47" d="M120 736 L159 864 H81 Z M120 772 L168 906 H72 Z"/><path fill="#071F47" d="M290 786 L318 878 H262 Z M290 812 L325 908 H255 Z"/><path fill="#071F47" d="M520 798 L544 876 H496 Z M520 820 L550 902 H490 Z"/><path fill="#071F47" d="M606 788 L633 876 H579 Z M606 813 L640 906 H572 Z"/><path fill="#071F47" d="M1000 777 L1029 873 H971 Z M1000 804 L1036 905 H964 Z"/><path fill="#071F47" d="M1090 796 L1115 877 H1065 Z M1090 819 L1121 904 H1059 Z"/><path fill="#071F47" d="M1250 742 L1288 866 H1212 Z M1250 777 L1297 907 H1203 Z"/><path fill="#071F47" d="M1420 763 L1453 872 H1387 Z M1420 793 L1461 908 H1379 Z"/></svg>
@@ -40,25 +42,38 @@
   <div class="band-copy">
     <p class="label">Light on the way up</p>
     <h2>The few things worth adding.</h2>
-    <p>A text field and a WebKit view, then only what earns its place. Free and open source, on Mac, iPhone and iPad.</p>
+    <p>A WebKit browser with only what earns its place. Free and open source, with no account and no ads.</p>
   </div>
   <div class="cells">
-    <article class="cell"><p class="label">Start</p><h3>A start page that earns it</h3><p>Reading cards, favorites and recent sites as tiles. Not a search box wearing a costume.</p></article>
-    <article class="cell"><p class="label">Read</p><h3>Reading list, read aloud</h3><p>Save a page, read it offline, or have it read to you.</p></article>
-    <article class="cell"><p class="label">Private</p><h3>Private tabs</h3><p>Isolated storage. Close the tab and it is gone.</p></article>
+    <article class="cell"><p class="label">Mac</p><h3>A page above your apps</h3><p>Float pops a page into a small window that stays on top. Make it see-through, or click through it.</p></article>
+    <article class="cell"><p class="label">iPhone and iPad</p><h3>Two pages, one window</h3><p>Pair puts them side by side or stacked, each with its own address bar.</p></article>
+    <article class="cell"><p class="label">Read</p><h3>Reading list, read aloud</h3><p>Save a page, read it with no connection, or have it read to you.</p></article>
+    <article class="cell"><p class="label">Sites</p><h3>Each site, your way</h3><p>Zoom, a dark look, and no images, scripts or pop-ups, remembered per site.</p></article>
+    <article class="cell"><p class="label">Translate</p><h3>Translate on your device</h3><p>Read a page in your language without sending it anywhere.</p></article>
+    <article class="cell"><p class="label">Tabs</p><h3>Tabs you can find</h3><p>Every open tab in a grid you can search, and groups for the ones that belong together.</p></article>
     <article class="cell"><p class="label">Block</p><h3>Tracker blocking</h3><p>On by default. No setting to find.</p></article>
-    <article class="cell"><p class="label">Answer</p><h3>Sums in the address bar</h3><p>Type one and the answer is there, worked out by Blackcomb's own small JavaScript engine.</p></article>
-    <article class="cell"><p class="label">Keep</p><h3>Bookmarks and history</h3><p>Saved pages come back on launch. History stays on your device.</p></article>
+    <article class="cell"><p class="label">Private</p><h3>Private tabs</h3><p>Nothing saved. Close the tab and it is gone.</p></article>
+    <article class="cell"><p class="label">Answer</p><h3>Sums in the address bar</h3><p>Type one and the answer is there, worked out by Blackcomb&rsquo;s own small JavaScript engine.</p></article>
   </div>
 </section>
 
-<section class="faq" id="faq"><h2>FAQ</h2><details><summary>What is Blackcomb?</summary><p>A WebKit browser for Mac, iPhone and iPad. Address bar, back, forward, reload and tabs.</p></details><details><summary>What is left out?</summary><p>Everything else, until there is a reason to add it.</p></details><details><summary>Which devices does it run on?</summary><p>Mac, iPhone and iPad.</p></details><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Blackcomb?", "acceptedAnswer": {"@type": "Answer", "text": "A WebKit browser for Mac, iPhone and iPad. Address bar, back, forward, reload and tabs."}}, {"@type": "Question", "name": "What is left out?", "acceptedAnswer": {"@type": "Answer", "text": "Everything else, until there is a reason to add it."}}, {"@type": "Question", "name": "Which devices does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Mac, iPhone and iPad."}}]}</script></section>
+<section class="shots" id="shots">
+  <h2>The real thing.</h2>
+  <p>Blackcomb on a Mac and an iPhone, reading about the mountain it is named after.</p>
+  <div class="shot-row">
+    <img class="mac" src="shots/mac.jpg" width="901" height="813" loading="lazy" alt="Blackcomb on a Mac with the Wikipedia article about Blackcomb Peak open">
+    <img class="phone" src="shots/iphone.jpg" width="660" height="1434" loading="lazy" alt="Blackcomb on an iPhone with the same article and the address bar at the bottom">
+  </div>
+  <p class="credit">Page shown: Wikipedia, &ldquo;Blackcomb Peak&rdquo;, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>.</p>
+</section>
+
+<section class="faq" id="faq"><h2>Questions.</h2><details><summary>What is Blackcomb?</summary><p>A free, open source web browser for Mac, iPhone and iPad, built on WebKit, the engine Safari uses.</p></details><details><summary>What makes it different?</summary><p>On a Mac, Float keeps a page above your other apps, see-through or click-through if you like. On iPhone and iPad, Pair puts two pages in one window.</p></details><details><summary>Is it free?</summary><p>Yes. There is no account and there are no ads, and the code is on GitHub under the Apache 2.0 license.</p></details><details><summary>What do I need?</summary><p>iOS, iPadOS or macOS 26 or later.</p></details><details><summary>Does my history leave my device?</summary><p>No. History, bookmarks and your reading list stay on your device.</p></details><script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is Blackcomb?", "acceptedAnswer": {"@type": "Answer", "text": "A free, open source web browser for Mac, iPhone and iPad, built on WebKit, the engine Safari uses."}}, {"@type": "Question", "name": "What makes it different?", "acceptedAnswer": {"@type": "Answer", "text": "On a Mac, Float keeps a page above your other apps, see-through or click-through if you like. On iPhone and iPad, Pair puts two pages in one window."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. There is no account and there are no ads, and the code is on GitHub under the Apache 2.0 license."}}, {"@type": "Question", "name": "What do I need?", "acceptedAnswer": {"@type": "Answer", "text": "iOS, iPadOS or macOS 26 or later."}}, {"@type": "Question", "name": "Does my history leave my device?", "acceptedAnswer": {"@type": "Answer", "text": "No. History, bookmarks and your reading list stay on your device."}}]}, {"@type": "SoftwareApplication", "name": "Blackcomb", "operatingSystem": "iOS 26, iPadOS 26, macOS 26", "applicationCategory": "BrowserApplication", "url": "https://apps.apple.com/app/id6809355192", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}</script></section>
 </main>
 <footer class="foot" id="footer">
   <div class="foot-top">
     <div class="foot-brand"><b>Blackcomb</b><p>A browser, up high.</p></div>
     <nav class="foot-cols" aria-label="Footer">
-      <div><p class="label">Blackcomb</p><a href="search.html">Blackcomb Search</a><a href="start.html">Start page</a><a href="#features">Features</a></div>
+      <div><p class="label">Blackcomb</p><a href="https://apps.apple.com/app/id6809355192">App Store</a><a href="search.html">Blackcomb Search</a><a href="start.html">Start page</a><a href="#features">Features</a></div>
       <div><p class="label">Source</p><a href="https://github.com/nulljosh/blackcomb">GitHub</a><a href="https://github.com/nulljosh/blackcomb/releases">Releases</a><a href="https://github.com/nulljosh/blackcomb/issues">Report a bug</a><a href="https://github.com/nulljosh/blackcomb/blob/main/LICENSE">License</a></div>
       <div><p class="label">More</p><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="https://jaybulb.com">More apps</a><a href="#top">Back to top</a></div>
     </nav>
@@ -66,6 +81,19 @@
   <p class="legal"><span>&copy; 2026 Joshua Trommel</span> &middot; <span>Apache 2.0 License</span> &middot; <span>Made in Vancouver, BC</span></p>
   <svg class="foot-scene" viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="glow2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3B5"/><stop offset=".5" stop-color="#FF9C73"/><stop offset="1" stop-color="#B95A93"/></linearGradient><linearGradient id="snow2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#8FB6E8"/></linearGradient></defs><path fill="#8A5BA6" d="M875 260 L1175 80 L1475 260 Z"/><path fill="#FFB38A" d="M1175 80 L1127 471 L1202 684 L1148 260 H1475 Z"/><path fill="#4A72B5" d="M145 260 L415 110 L685 260 Z"/><path fill="#8FB6E8" d="M415 110 L372 487 L439 692 L391 260 H685 Z"/><path fill="url(#snow2)" d="M431 281 L800 14 L850 90 L816 136 L877 190 L850 281 Z"/><path fill="url(#glow2)" d="M800 14 L1097 281 L850 281 L877 190 L816 136 L850 90 Z"/><path fill="#6E98D6" opacity=".55" d="M800 14 L750 92 L784 127 L723 179 L431 281 L652 125 Z"/><path fill="#0B2C5E" d="M90 98 L121 202 H59 Z M90 127 L129 236 H51 Z"/><path fill="#0B2C5E" d="M170 148 L193 223 H147 Z M170 169 L198 248 H142 Z"/><path fill="#0B2C5E" d="M470 146 L492 218 H448 Z M470 166 L497 242 H443 Z"/><path fill="#0B2C5E" d="M545 110 L574 204 H516 Z M545 136 L581 236 H509 Z"/><path fill="#0B2C5E" d="M648 170 L664 222 H632 Z M648 185 L668 240 H628 Z"/><path fill="#0B2C5E" d="M952 160 L970 218 H934 Z M952 176 L974 238 H930 Z"/><path fill="#0B2C5E" d="M1065 120 L1092 208 H1038 Z M1065 145 L1099 238 H1031 Z"/><path fill="#0B2C5E" d="M1140 166 L1159 229 H1121 Z M1140 184 L1164 250 H1116 Z"/><path fill="#0B2C5E" d="M1455 94 L1487 200 H1423 Z M1455 124 L1495 236 H1415 Z"/><path fill="#0B2C5E" d="M1535 142 L1559 220 H1511 Z M1535 164 L1565 246 H1505 Z"/><path d="M-20 232 C 240 205 520 244 780 228 C 1070 208 1340 246 1620 220 V270 H-20 Z" fill="#051634"/><path fill="#051634" d="M40 142 L68 234 H12 Z M40 168 L75 264 H5 Z"/><path fill="#051634" d="M300 164 L323 239 H277 Z M300 185 L328 264 H272 Z"/><path fill="#051634" d="M690 176 L710 240 H670 Z M690 194 L715 262 H665 Z"/><path fill="#051634" d="M905 168 L926 238 H884 Z M905 188 L932 262 H878 Z"/><path fill="#051634" d="M1300 146 L1327 234 H1273 Z M1300 171 L1334 264 H1266 Z"/><path fill="#051634" d="M1580 114 L1614 226 H1546 Z M1580 146 L1623 264 H1537 Z"/></svg>
 </footer>
+<script>
+// The buttons under the hero do what tapping and dragging the mountain do, and hold everything still.
+document.querySelector('.play').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var what = b.dataset.do, detail;
+  if (what === 'pause') {
+    detail = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', detail); b.textContent = detail ? 'Play motion' : 'Pause motion';
+    document.body.classList.toggle('paused', detail);
+  }
+  document.dispatchEvent(new CustomEvent('blackcomb:' + what, { detail: detail }));
+});
+</script>
 <script>
 // The mountain moves in layers as you scroll, nearest slowest to leave; the words lift and fade. Off under reduced motion.
 const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;

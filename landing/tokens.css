@@ -1,0 +1,4 @@
+/* The support and privacy pages, in the landing page's colours. */
+:root{color-scheme:light dark;--bg:#f5f8fd;--text:#101a2e;--color-soft:#4a5770;--accent:#0a5fd6;
+--font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#061127;--text:#eef4ff;--color-soft:#a8b8d4;--accent:#6FC0FF}}

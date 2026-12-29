@@ -1,39 +1,42 @@
 // One Blackcomb tab in the window under the mountain. It types an address into the bar, loads the page, then lands one
-// real feature, a different one each visit: tracker blocking, reading list, read aloud, private tab, find in page.
+// real feature. Everything it shows is about Blackcomb.
 document.addEventListener('DOMContentLoaded', function () {
   var wall = document.getElementById('bwall'); if (!wall) return;
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var n = 1;
   var LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>';
-  // A fifth field names a live three.js scene that fills the page.
-  // Made-up sites with their own words, so nobody else's pages or names are copied. A fifth field names a 3D scene.
+  // Everything in the tab is about Blackcomb itself. A fifth field names a live three.js scene that fills the page.
   var SITES = [
-    ['dailysummit.example', 'The Daily Summit', 'news', '31 trackers blocked'],
-    ['demo: three.js galaxy', 'Galaxy, 20,000 stars', 'Demo scene, three.js', 'Saved to Reading List', 'galaxy'],
-    ['demo: three.js terrain', 'Endless terrain', 'Demo scene, three.js', 'Saved to Reading List', 'terrain'],
-    ['peakpedia.example/Blackcomb', 'Blackcomb Peak', 'wiki', 'Reading aloud, 4 min'],
-    ['treeline.example', 'Treeline', 'forum', '3 matches for "snow"'],
-    ['demo: three.js torus knot', 'Torus knot', 'Demo scene, three.js', 'Saved to Reading List', 'knot'],
+    ['blackcomb.jaybulb.com', 'Blackcomb', 'home', 'Tracker blocking is on'],
+    ['12*(3+4)', 'Answer', 'answer', 'Worked out on your device'],
+    ['demo: Blackcomb Peak in 3D', 'Blackcomb Peak', '2,436 m, drawn live with WebGL', 'Running on WebKit', 'peak'],
+    ['blackcomb: reading list', 'Reading List', 'reading', 'Reading aloud'],
+    ['blackcomb: float', 'Float', 'float', 'Shift-Command-F'],
+    ['blackcomb: pair', 'Pair', 'pair', 'Two pages, one window'],
     ['private tab', 'New private tab', 'private', 'Private: nothing saved'],
-    ['liftreport.example', 'Lift report', 'lifts', '12 trackers blocked'],
+    ['blackcomb.jaybulb.com/support.html', 'Support', 'support', 'Saved to Reading List'],
     ['github.com/nulljosh/blackcomb', 'nulljosh/blackcomb', 'repo', 'Saved to Reading List']
   ];
   // Each kind of page, as [tag, class, text or children].
   var PEAK = ['div', 'pic', [['i'], ['i'], ['i']]];
   var rows = function (cls, list) { return list.map(function (r) { return ['div', cls, [['b', '', r[0]], ['span', '', r[1]]]]; }); };
   var PAGES = {
-    news: function (t) { return [['div', 'mast', t], ['div', 'cols', [['div', '', [PEAK, ['h4', '', 'First snow settles on the upper mountain'], ['p', '', 'Thirty centimetres fell overnight, and the early crowd was on the first chair before eight.']]],
-      ['div', '', rows('story', [['Village lights go up this weekend', 'Town'], ['A quieter way up through the trees', 'Trails'], ['Why the valley fog stays till noon', 'Weather']])]]]]; },
-    wiki: function (t) { return [['h4', 'rule', t], ['div', 'cols', [['div', '', [['p', '', 'Blackcomb is a mountain above Whistler, British Columbia. Its glacier sits near the top, and a gondola links it to the mountain across the valley.'], ['p', '', 'The long runs drop through open bowls into the forest and end in the village.']]],
-      ['div', 'facts', [PEAK, ['span', '', 'Coast Mountains'], ['span', '', 'British Columbia']]]]]]; },
-    forum: function (t) { return [['div', 'mast warm', t]].concat(rows('post', [['How deep is the snow at the top today?', '84 points, 31 comments'], ['I mapped every bench on the valley trail', '212 points, 47 comments'], ['Show: a tiny browser for big mountains', '156 points, 62 comments'], ['Best wax for wet snow?', '39 points, 18 comments']])); },
-    lifts: function (t) { return [['h4', 'rule', t]].concat(rows('lift open', [['Village Gondola', 'Open'], ['Glacier Chair', 'Open'], ['Ridge Express', 'Open']]), rows('lift', [['Summit T-bar', 'Wind hold']])); },
-    repo: function (t) { return [['h4', 'rule', t]].concat(rows('file', [['ios/App', 'Own JavaScript engine'], ['landing', 'The mountains move'], ['worker', 'Search demo'], ['LICENSE', 'Apache 2.0'], ['README.md', 'Version 2.0']])); },
+    home: function (t) { return [['div', 'mast', t], ['div', 'cols', [['div', '', [PEAK, ['h4', '', 'A browser, up high.'], ['p', '', 'Free and open source, for Mac, iPhone and iPad. No account and no ads.']]],
+      ['div', '', rows('story', [['Float a page above your apps', 'Mac'], ['Two pages in one window', 'iPhone and iPad'], ['Read it later, with no connection', 'Everywhere']])]]]]; },
+    answer: function () { return [['div', 'big', '= 84'], ['p', '', 'Type a sum or a line of JavaScript and the answer shows under the address bar.']].concat(rows('post', [['Math.sqrt(2436)', '= 49.35585071701227'], ['2**32', '= 4294967296']])); },
+    reading: function (t) { return [['h4', 'rule', t]].concat(rows('post', [['How Float works', 'Saved, reads with no connection'], ['Two pages at once with Pair', 'Saved, reads with no connection'], ['What is new in Blackcomb 2.0', 'Reading aloud'], ['Why it is named after a mountain', 'Saved, reads with no connection']])); },
+    float: function (t) { return [['h4', 'rule', t], ['p', '', 'The page pops into a small window that stays above every app, on every Space.']].concat(rows('post', [['See-through', 'Anywhere from 20 to 100 percent'], ['Click-through', 'Clicks pass to whatever is under it'], ['Menu bar', 'Change it or close it from there']])); },
+    pair: function (t) { return [['h4', 'rule', t], ['div', 'panes', [['div', 'pane', [['span', '', 'blackcomb.jaybulb.com'], ['b', '', 'The browser'], ['p', '', 'Side by side on iPad and in landscape.']]],
+      ['div', 'pane', [['span', '', 'github.com/nulljosh/blackcomb'], ['b', '', 'The source'], ['p', '', 'Stacked on an upright iPhone. Drag the divider.']]]]]]; },
+    support: function (t) { return [['h4', 'rule', t]].concat(rows('post', [['How do I save a page?', 'Tap the star next to the address.'], ['Where is my history?', 'The ellipsis menu, then History.'], ['How do I clear it all?', 'Close Tabs and Clear Data, in one step.'], ['Something broken?', 'Write to info@jaybulb.com.']])); },
+    repo: function (t) { return [['h4', 'rule', t]].concat(rows('file', [['ios/App', 'The app and its own JavaScript engine'], ['landing', 'This page and its mountain'], ['worker', 'Search demo'], ['LICENSE', 'Apache 2.0'], ['README.md', 'Version 2.0']])); },
     private: function () { return [['div', 'shade', [['h4', '', 'This tab keeps nothing'], ['p', '', 'No history, no cookies left behind. Close it and it is gone.']]]]; }
   };
   var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   var build = function (into, d) { var e = into.appendChild(el(d[0], d[1])); if (typeof d[2] === 'string') e.textContent = d[2]; else (d[2] || []).forEach(function (c) { build(e, c); }); };
-  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); };
+  var paused = false;
+  document.addEventListener('blackcomb:pause', function (e) { paused = e.detail; });
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(function held() { if (paused) setTimeout(held, 200); else r(); }, still ? 0 : ms); }); };
   // One WebGL canvas for all the scenes. If three.js or WebGL is unavailable, the page keeps its placeholder lines.
   var cv = el('canvas', 'bk-3d'), cur = null, paint = function () {};
   import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js').then(function (T) {
@@ -42,19 +45,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var cam = new T.PerspectiveCamera(60, 1, .1, 100); cam.position.z = 6;
     var color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     var wire = new T.MeshBasicMaterial({ color: color, wireframe: true, transparent: true, opacity: .6 });
-    var stars = new Float32Array(60000);
-    for (var s = 0; s < 20000; s++) {
-      var r = Math.random() * 6, t = (s % 5) * Math.PI * .4 + r * .9 + Math.random() * .5;
-      stars.set([Math.cos(t) * r, (Math.random() - .5) * (6.5 - r) * .2, Math.sin(t) * r], s * 3);
+    // Blackcomb as a wire mesh: the summit, its shoulder and the gullies between them.
+    var land = new T.PlaneGeometry(12, 12, 96, 96).rotateX(-Math.PI / 2), p = land.attributes.position;
+    for (var v = 0; v < p.count; v++) {
+      var x = p.getX(v), z = p.getZ(v), summit = 3.4 * Math.exp(-(x * x + z * z) / 5), shoulder = 1.6 * Math.exp(-((x - 2.6) * (x - 2.6) + (z + 1) * (z + 1)) / 2.2);
+      p.setY(v, summit + shoulder + (Math.sin(x * 2.3 + z) * Math.cos(z * 2.9) + Math.sin(x * 5 - z * 4) * .4) * .22 * (.4 + summit * .4));
     }
-    var sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(stars, 3));
-    var land = new T.PlaneGeometry(14, 14, 90, 90).rotateX(-Math.PI / 2), p = land.attributes.position;
-    for (var v = 0; v < p.count; v++) p.setY(v, Math.sin(p.getX(v) * 1.3) * Math.cos(p.getZ(v) * 1.1) + Math.sin(p.getX(v) * 3 + p.getZ(v) * 2) * .25);
-    var SCENES = {
-      galaxy: [new T.Points(sg, new T.PointsMaterial({ color: color, size: .035 })), .9],
-      terrain: [new T.Mesh(land, wire), .5],
-      knot: [new T.Mesh(new T.TorusKnotGeometry(2.4, .7, 220, 32, 2, 5), wire), .3]
-    };
+    var SCENES = { peak: [new T.Mesh(land, wire), .32] };
+    SCENES.peak[0].position.y = -1.7;
     paint = function (ms) {
       var w = cv.clientWidth, h = cv.clientHeight;
       var box = cv.getBoundingClientRect();
@@ -64,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     wall.classList.add('gl');
     if (still) { paint(); addEventListener('resize', function () { paint(); }); }
-    else requestAnimationFrame(function loop(ms) { paint(ms); requestAnimationFrame(loop); });
+    else requestAnimationFrame(function loop(ms) { if (!paused) paint(ms); requestAnimationFrame(loop); });
   }).catch(function () {});
   for (var i = 0; i < n; i++) (function (i) {
     var a = wall.appendChild(el('div', 'bk')), bar = a.appendChild(el('div', 'bk-bar')), load = a.appendChild(el('div', 'bk-load'));
