@@ -1,0 +1,13 @@
+Type a sum or a line of JavaScript in the address bar and the answer appears under it, worked out by Blackcomb's own engine.
+The address bar is now at the bottom on iPhone.
+A line under the address shows how far a page has loaded.
+Google is the default search engine. You can change it in Settings.
+A start page with your favorites, recent sites and each site's own icon.
+The address bar suggests your own bookmarks and history as you type.
+Downloads are saved to Files, with a list in Blackcomb.
+Tab overview with search, and tab groups. On iPad you can also list tabs down the side.
+Translate Page, on your device. A long page can take about 30 seconds.
+Close Tabs and Clear Data removes tabs, history, cookies and site data in one step.
+A new Shortcuts action, Open in Pair.
+Pages open over a secure connection whenever the site offers one.
+A new icon.
