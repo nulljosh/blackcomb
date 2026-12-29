@@ -73,6 +73,11 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     @Published var canBack = false
     @Published var canForward = false
     @Published var secure = false
+    /// How much of the page has arrived, 0 to 1. Drawn as the line under the address.
+    @Published var progress = 0.0
+    /// True while this page's address field has the cursor, so a page that moves on doesn't type over you.
+    var editing = false
+    private var watches: [NSKeyValueObservation] = []
     /// A link asked for a new window (target=_blank). The tab list opens it as a tab.
     var onNewTab: ((URL) -> Void)?
     /// Something worth saving changed (a page finished loading).
@@ -93,6 +98,13 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         web.allowsBackForwardNavigationGestures = true
         services.blocker.register(web)
         services.siteBlocker.register(web)
+        // The navigation delegate only speaks when a load starts and ends. Watching the web view also catches
+        // what happens between, and sites that change address without loading one (YouTube, GitHub).
+        watches = [watch(\.url), watch(\.title), watch(\.isLoading), watch(\.canGoBack), watch(\.canGoForward),
+                   watch(\.hasOnlySecureContent),
+                   web.observe(\.estimatedProgress) { [weak self] _, _ in
+                       MainActor.assumeIsolated { if let self { self.progress = self.web.estimatedProgress } }
+                   }]
         go(start ?? services.settings.homepage)
     }
 
@@ -112,6 +124,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
 
     func go(_ input: String) {
         guard let u = resolve(input, engine: services.settings.engine) else { return }
+        editing = false   // what was typed has been sent, so the address may follow the page again
         web.load(URLRequest(url: u))
     }
 
@@ -140,8 +153,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         for c in all.values { c.resume() }
     }
 
+    private func watch<Value>(_ key: KeyPath<WKWebView, Value>) -> NSKeyValueObservation {
+        web.observe(key) { [weak self] _, _ in MainActor.assumeIsolated { self?.sync() } }
+    }
+
     private func sync() {
-        address = web.url?.absoluteString ?? address
+        if !editing { address = web.url?.absoluteString ?? address }
         title = web.title.flatMap { $0.isEmpty ? nil : $0 } ?? web.url?.host() ?? "New Tab"
         loading = web.isLoading
         canBack = web.canGoBack

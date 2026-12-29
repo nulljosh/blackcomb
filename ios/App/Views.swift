@@ -202,6 +202,8 @@ struct PageView: View {
             Text("Bookmarks, the reading list and site rules stay.")
         }
         .onChange(of: services.addressFocusTick) { _, _ in editing = true }
+        .onChange(of: editing) { _, on in page.editing = on }
+        .onDisappear { page.editing = false }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         // Like every browser: tapping the address selects all of it, so typing replaces it.
@@ -265,6 +267,15 @@ struct PageView: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(services.agentActive && !page.isPrivate ? AnyShapeStyle(Color.accentColor.opacity(0.22)) : AnyShapeStyle(.quaternary),
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        // A thin line that fills as the page loads, as Safari's does.
+        .overlay(alignment: .bottomLeading) {
+            if page.loading {
+                GeometryReader { box in Color.accentColor.frame(width: box.size.width * page.progress) }
+                    .frame(height: 2)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var addressIcon: String {

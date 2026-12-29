@@ -630,3 +630,26 @@ final class TabGroupTests: XCTestCase {
         XCTAssertEqual(t.groups.map(\.name), ["Work"])
     }
 }
+
+@MainActor
+final class LiveAddressTests: XCTestCase {
+    private func wait(for done: () -> Bool) async {
+        for _ in 0..<100 where !done() { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+
+    /// Sites like YouTube move between pages without loading one. The address has to follow, but never over your typing.
+    func testAddressFollowsInPageMoves() async throws {
+        let page = Page("", services: makeServices())
+        await page.perform { page.web.loadHTMLString("<title>A</title>", baseURL: URL(string: "https://example.com/a")) }
+        XCTAssertEqual(page.address, "https://example.com/a")
+        _ = try await page.web.evaluateJavaScript("history.pushState({}, '', '/b'); 1")
+        await wait { page.address == "https://example.com/b" }
+        XCTAssertEqual(page.address, "https://example.com/b")
+
+        page.editing = true
+        page.address = "cats"
+        _ = try await page.web.evaluateJavaScript("history.pushState({}, '', '/c'); 1")
+        await wait { page.web.url?.path == "/c" }
+        XCTAssertEqual(page.address, "cats")
+    }
+}

@@ -242,6 +242,7 @@ struct FloatView: View {
                     TextField("Search or enter address", text: $page.address)
                         .textFieldStyle(.plain)
                         .focused($editing)
+                        .onChange(of: editing) { _, on in page.editing = on }
                         .onSubmit { page.go(page.address); editing = false }
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))

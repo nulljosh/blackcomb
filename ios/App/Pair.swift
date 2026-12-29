@@ -109,6 +109,7 @@ struct PairPane: View {
                     TextField("Search or enter address", text: $page.address)
                         .textFieldStyle(.plain)
                         .focused($editing)
+                        .onChange(of: editing) { _, on in page.editing = on }
                         .onSubmit { page.go(page.address); editing = false }
                         .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
