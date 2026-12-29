@@ -25,6 +25,7 @@ Still open:
 - [ ] Reader for the page in front, without saving it first. Dark pages that follow the system.
 - [ ] Sound that keeps playing with the iPhone locked (App Review may ask why).
 - [ ] Larger text sizes: check the toolbar, start tiles and tab chips.
+- [ ] In Pair, a pop-up from the left page opens as a tab behind the pair.
 - [ ] Web notifications: WebKit offers apps no way to do this yet.
 - Still skipped on purpose: sync, VPN, AI chat, extensions, password manager, ads.
 

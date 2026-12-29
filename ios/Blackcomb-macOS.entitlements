@@ -11,7 +11,7 @@
 	<key>com.apple.security.files.downloads.read-write</key>
 	<true/>
 	<!-- A page's Choose File button, camera, microphone, location and Print. Each still asks you first. -->
-	<key>com.apple.security.files.user-selected.read-only</key>
+	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
 	<key>com.apple.security.device.camera</key>
 	<true/>

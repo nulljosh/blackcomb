@@ -45,7 +45,8 @@ func ask(over web: WKWebView, title: String, message: String = "", fields: [AskF
     #else
     guard var top = web.window?.rootViewController else { return nil }
     while let next = top.presentedViewController { top = next }
-    if top.isBeingDismissed { return nil }
+    // Nothing can be shown over another dialog, and an answer that never comes would hang the page.
+    if top is UIAlertController || top.isBeingDismissed { return nil }
     return await withCheckedContinuation { done in
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         for field in fields {
@@ -67,8 +68,10 @@ func ask(over web: WKWebView, title: String, message: String = "", fields: [AskF
 }
 
 extension Page {
-    /// A page that keeps opening dialogs stops being heard after a few, until it loads again.
+    /// A page stuck opening dialogs in a loop stops being heard after five. A loop reopens at once;
+    /// someone answering and then clicking again takes longer, and starts the count over.
     private func mayAsk() -> Bool {
+        if Date().timeIntervalSince(lastAnswer) > 1 { dialogs = 0 }
         dialogs += 1
         return dialogs <= 5
     }
@@ -78,23 +81,36 @@ extension Page {
         return host.isEmpty ? "This page says" : "\(host) says"
     }
 
+    /// Asks before a link opens another app. Counted with the page's other dialogs, so it can't nag in a loop.
+    func mayLeave(for scheme: String) async -> Bool {
+        guard mayAsk() else { return false }
+        let yes = await ask(over: web, title: "Open in another app?",
+                            message: "\(web.url?.host() ?? "This page") wants to open a \(scheme) link.", ok: "Open") != nil
+        lastAnswer = Date()
+        return yes
+    }
+
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo) async {
         guard mayAsk() else { return }
         _ = await ask(over: webView, title: who(frame), message: message, cancel: false)
+        lastAnswer = Date()
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo) async -> Bool {
         guard mayAsk() else { return false }
-        return await ask(over: webView, title: who(frame), message: message) != nil
+        let yes = await ask(over: webView, title: who(frame), message: message) != nil
+        lastAnswer = Date()
+        return yes
     }
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
                  initiatedByFrame frame: WKFrameInfo) async -> String? {
         guard mayAsk() else { return nil }
-        return await ask(over: webView, title: who(frame), message: prompt,
-                         fields: [AskField(text: defaultText ?? "")])?.first
+        let typed = await ask(over: webView, title: who(frame), message: prompt, fields: [AskField(text: defaultText ?? "")])
+        lastAnswer = Date()
+        return typed?.first
     }
 
     /// Sites behind a name and password (HTTP authentication). Certificates and the rest stay with the system.
@@ -109,7 +125,7 @@ extension Page {
         guard let typed = await ask(over: webView, title: "Sign in to \(space.host)", message: (space.realm ?? "") + warning,
                                     fields: [AskField(placeholder: "Name"), AskField(placeholder: "Password", secure: true)],
                                     ok: "Sign In"), typed.count == 2
-        else { return (.cancelAuthenticationChallenge, nil) }
+        else { return (.performDefaultHandling, nil) }   // the site's own "not signed in" page
         return (.useCredential, URLCredential(user: typed[0], password: typed[1], persistence: .forSession))
     }
 
@@ -125,7 +141,7 @@ extension Page {
     }
     #else
     /// Long press on a link: the usual menu, plus opening it in a tab.
-    func webView(_ webView: WKWebView, contextMenuConfigurationForElement element: WKContextMenuElementInfo) async
+    func webView(_ webView: WKWebView, contextMenuConfigurationFor element: WKContextMenuElementInfo) async
         -> UIContextMenuConfiguration? {
         guard let url = element.linkURL, ["http", "https"].contains(url.scheme?.lowercased()), onBackgroundTab != nil else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] suggested in
@@ -148,7 +164,11 @@ extension Page {
         #else
         let printer = UIPrintInteractionController.shared
         printer.printFormatter = web.viewPrintFormatter()
-        printer.present(animated: true)
+        if UIDevice.current.userInterfaceIdiom == .pad {   // an iPad needs somewhere to point the sheet from
+            printer.present(from: CGRect(x: web.bounds.midX, y: 0, width: 1, height: 1), in: web, animated: true)
+        } else {
+            printer.present(animated: true)
+        }
         #endif
     }
 }
