@@ -72,6 +72,9 @@ final class Obj {
         }
     }
 
+    /// Room for what a literal is about to write, so it is not moved as it grows.
+    func reserve(_ n: Int) { props.reserveCapacity(n); order.reserveCapacity(n) }
+
     /// Own keys the way JavaScript lists them: whole numbers first, in order, then the rest as they were added.
     var keys: [String] {
         if kind == .array { return items.indices.map(String.init) + order }
@@ -791,6 +794,7 @@ func jsNumber(_ d: Double) -> String {
     if d.isInfinite { return d < 0 ? "-Infinity" : "Infinity" }
     if d == 0 { return "0" }
     if d < 0 { return "-" + jsNumber(-d) }
+    if d < 9e15, d == d.rounded(.down) { return String(Int(d)) }        // whole numbers are most of them
     let parts = "\(d)".split(separator: "e")
     let mantissa = parts[0].split(separator: ".")
     var digits = String(mantissa[0]) + (mantissa.count > 1 && mantissa[1] != "0" ? String(mantissa[1]) : "")
@@ -1242,6 +1246,7 @@ final class Machine {
         case .array(let nodes): return try list(try values(nodes, scope))
         case .object(let pairs):
             let o = make(.plain)
+            o.reserve(pairs.count)
             for (key, value) in pairs {
                 if let key {
                     let k = try text(eval(key, scope))
