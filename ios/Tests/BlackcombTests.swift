@@ -1,5 +1,6 @@
 import XCTest
 import WebKit
+import JavaScriptCore
 @testable import Blackcomb
 
 @MainActor
@@ -651,5 +652,238 @@ final class LiveAddressTests: XCTestCase {
         _ = try await page.web.evaluateJavaScript("history.pushState({}, '', '/c'); 1")
         await wait { page.web.url?.path == "/c" }
         XCTAssertEqual(page.address, "cats")
+    }
+}
+
+/// Blackcomb's own JavaScript engine. The answers here are what Safari's engine gives for the same text.
+final class EngineTests: XCTestCase {
+    private func value(_ source: String) -> String? {
+        if case .value(let v) = Engine.run(source) { return v }
+        return nil
+    }
+
+    func testNumbers() {
+        XCTAssertEqual(value("0.1+0.2"), "0.30000000000000004")
+        XCTAssertEqual(value("2**3**2"), "512")
+        XCTAssertEqual(value("-7%3"), "-1")
+        XCTAssertEqual(value("1e21"), "1e+21")
+        XCTAssertEqual(value("(1.005).toFixed(2)"), "1.00")
+        XCTAssertEqual(value("-1>>>0"), "4294967295")
+        XCTAssertEqual(value("[]+{}"), "[object Object]")
+        XCTAssertEqual(value("Math.round(-2.5)"), "-2")
+    }
+
+    func testLanguage() {
+        XCTAssertEqual(value("let f=n=>n<2?n:f(n-1)+f(n-2); f(15)"), "610")
+        XCTAssertEqual(value("let fs=[]; for(let i=0;i<3;i++) fs.push(()=>i); fs.map(f=>f())"), "[0, 1, 2]")
+        XCTAssertEqual(value("let {p,q:{r},...s}={p:1,q:{r:2},t:3}; [p,r,s]"), "[1, 2, {t: 3}]")
+        XCTAssertEqual(value("try { null.x } catch { 'caught' }"), "caught")
+        XCTAssertEqual(value("function f(){ try { return 1 } finally { return 2 } } f()"), "2")
+        XCTAssertEqual(value("[10,9,1].sort()"), "[1, 10, 9]")
+        XCTAssertEqual(value("JSON.stringify({a:[1,'x',null]})"), "{\"a\":[1,\"x\",null]}")
+        XCTAssertEqual(value("`a${[1,2].map(x=>x*2)}b`"), "a2,4b")
+    }
+
+    /// Sums and loops take the fast lane (EngineFast.swift), which must answer exactly as the slow one would.
+    func testFastLane() {
+        XCTAssertEqual(value("function fib(n){return n<2?n:fib(n-1)+fib(n-2)} fib(80)"), "23416728348467684")
+        XCTAssertEqual(value("let s=0; for(let i=0;i<100000;i++){s=(s+i*i)%1000003} s"), value("let s=0, i=0; while(i<100000){s=(s+i*i)%1000003; i++; 'no'} s"))
+        XCTAssertEqual(value("const p=[]; for(let i=0;i<100;i++)p.push(true); let c=0; for(let i=2;i<100;i++){if(p[i]){c++; for(let j=i*i;j<100;j+=i)p[j]=false}} c"), "25")
+        XCTAssertEqual(value("const a=[0.1]; let was=0; for(let i=0;i<1;i++){was=a[0]++} [was,a[0]]"), "[0.1, 1.1]")
+        XCTAssertEqual(value("function f(x){return Math.floor(x)} f(1.5); Math.floor=()=>7; f(1.5)"), "7")
+        XCTAssertNil(value("let s = ++s; s"))
+        XCTAssertEqual(value("function f(){ return x; var x = 1 } typeof f()"), "undefined")
+    }
+
+    /// Nothing typed in the address bar may hang or crash the app.
+    func testHostileInputEnds() {
+        for source in ["while(true){}", "let f=()=>f(); f()", "let s='a'; while(true) s+=s", "let a=[]; while(true) a.push(a)",
+                       String(repeating: "(", count: 5000), String(repeating: "[", count: 5000), "'a'.repeat(1e9)", "new Array(1e9)",
+                       "let o={}; o.o=o; JSON.stringify(o)", "let a=[]; a[0]=a; a+''", String(repeating: "-", count: 9000) + "1",
+                       "for(;;){try{throw 1}catch{}}", "[1,2,3].sort(()=>{while(true){}})", "`${`${`${1}`}`}`".padding(toLength: 30000, withPad: "+1", startingAt: 0)] {
+            let started = Date()
+            if case .value = Engine.run(source) { XCTFail("gave an answer: \(source.prefix(40))") }
+            XCTAssertLessThan(Date().timeIntervalSince(started), 5, String(source.prefix(40)))
+        }
+    }
+
+    func testAddressBarOnlyAnswersSums() {
+        XCTAssertEqual(Engine.answer("2+2"), "4")
+        XCTAssertEqual(Engine.answer("10/4"), "2.5")
+        XCTAssertEqual(Engine.answer("100-37"), "63")
+        XCTAssertEqual(Engine.answer("[1,2,3].map(x=>x*2)"), "[2, 4, 6]")
+        for typed in ["apple.com", "weather vancouver", "2026-12-25", "604-555-0199", "node.js", "c++", "what is 2+2?", "42", "https://a.b/c?d=1+2"] {
+            XCTAssertNil(Engine.answer(typed), typed)
+        }
+    }
+}
+
+@MainActor
+private func script(_ page: Page, _ source: String) async -> String {
+    await withCheckedContinuation { done in
+        page.web.evaluateJavaScript(source) { value, error in
+            done.resume(returning: value.map { "\($0)" } ?? "error: \(error?.localizedDescription ?? "nothing")")
+        }
+    }
+}
+
+@MainActor
+final class WebSetupTests: XCTestCase {
+    func testSitesSeeSafari() async {
+        let page = Page("", services: makeServices())
+        let agent = await script(page, "navigator.userAgent")
+        XCTAssertTrue(agent.contains("Safari/") && agent.contains("Version/"), agent)
+    }
+
+    func testHistoryRefusesGiantTitlesAndAddresses() {
+        let lib = Library(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        lib.record(title: String(repeating: "t", count: 100_000), url: "https://a.example")
+        lib.record(title: "big", url: "https://a.example/?" + String(repeating: "q", count: 100_000))
+        XCTAssertEqual(lib.history.count, 1)
+        XCTAssertEqual(lib.history.first?.title.count, 300)
+    }
+}
+
+/// Heavy pages in a real web view on screen: WebGL, three.js, films, and pages built to flood or stall the browser.
+/// three.js and the films come from the network, so this only runs when BLACKCOMB_QA is set (the Mac job in CI sets it).
+/// A machine without a graphics card or a connection skips the test and says so; it does not pass by default.
+@MainActor
+final class WebQATests: XCTestCase {
+    private var windows: [AnyObject] = []
+
+    override func setUp() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["BLACKCOMB_QA"] != nil, "set BLACKCOMB_QA to run")
+    }
+
+    private func show(_ html: String) async -> Page {
+        let page = Page("", services: makeServices())
+        #if os(macOS)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = page.web
+        window.orderFrontRegardless()
+        windows.append(window)
+        #endif
+        await page.perform { page.web.loadHTMLString(html, baseURL: URL(string: "https://qa.blackcomb.example/")) }
+        return page
+    }
+
+    /// Asks the page for `window.result` until it has one.
+    private func result(_ page: Page, seconds: Int = 60) async -> String {
+        for _ in 0..<(seconds * 2) {
+            let r = await script(page, "window.result || ''")
+            if !r.isEmpty { return r }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        return "timeout"
+    }
+
+    func testWebGLDraws() async throws {
+        let page = await show("""
+        <canvas id=c width=64 height=64></canvas><script>
+        const gl = c.getContext('webgl2') || c.getContext('webgl');
+        if (!gl) window.result = 'none'; else {
+          gl.clearColor(1, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+          const px = new Uint8Array(4); gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          window.result = Array.from(px).join(',') + ' ' + gl.getParameter(gl.VERSION);
+        }</script>
+        """)
+        let r = await result(page, seconds: 20)
+        print("QA: WebGL \(r)")
+        try XCTSkipIf(r == "none", "this machine gives web pages no WebGL")
+        XCTAssertTrue(r.hasPrefix("255,0,0,255"), r)
+    }
+
+    func testThreeJSScene() async throws {
+        let page = await show("""
+        <script type=module>
+        try {
+          const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+          const renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setSize(800, 500); document.body.appendChild(renderer.domElement);
+          const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000);
+          camera.position.z = 60;
+          scene.add(new THREE.AmbientLight(0xffffff, 1), new THREE.DirectionalLight(0xffffff, 2));
+          const shape = new THREE.TorusKnotGeometry(1, 0.35, 64, 12);
+          for (let i = 0; i < 2000; i++) {
+            const m = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff }));
+            m.position.set(Math.random() * 100 - 50, Math.random() * 60 - 30, Math.random() * 60 - 30);
+            scene.add(m);
+          }
+          const gl = renderer.getContext(), started = performance.now();
+          for (let f = 0; f < 30; f++) { scene.rotation.y += 0.02; renderer.render(scene, camera); gl.finish(); }
+          const ms = (performance.now() - started) / 30;
+          const px = new Uint8Array(800 * 500 * 4); gl.readPixels(0, 0, 800, 500, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          let lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 0) lit++;
+          window.result = JSON.stringify({ lit, ms: Math.round(ms), triangles: renderer.info.render.triangles });
+        } catch (e) { window.result = 'failed: ' + e; }
+        </script>
+        """)
+        let r = await result(page, seconds: 120)
+        print("QA: three.js, 2000 meshes: \(r)")
+        try XCTSkipIf(r.hasPrefix("failed") || r == "timeout", "three.js did not load or draw here: \(r)")
+        let lit = (try? JSONSerialization.jsonObject(with: Data(r.utf8)) as? [String: Any])?["lit"] as? Int ?? 0
+        XCTAssertGreaterThan(lit, 10_000, "the scene drew almost nothing: \(r)")
+    }
+
+    private func film(_ source: String, _ name: String) async throws {
+        let page = await show("""
+        <video id=v muted playsinline width=640 src="\(source)"></video><script>
+        v.addEventListener('error', () => window.result = 'failed: ' + (v.error && v.error.message));
+        v.addEventListener('timeupdate', () => { if (v.currentTime > 2) window.result = JSON.stringify({ at: v.currentTime, width: v.videoWidth, height: v.videoHeight, full: !!document.fullscreenEnabled || !!v.webkitSupportsFullscreen }); });
+        v.play().catch(e => window.result = 'failed: ' + e);
+        </script>
+        """)
+        let r = await result(page, seconds: 90)
+        print("QA: \(name): \(r)")
+        try XCTSkipIf(r.hasPrefix("failed") || r == "timeout", "\(name) did not play here: \(r)")
+        XCTAssertTrue(r.contains("\"width\":") && !r.contains("\"width\":0"), r)
+    }
+
+    func testFilmPlays() async throws { try await film("https://media.w3.org/2010/05/sintel/trailer.mp4", "MP4 film") }
+
+    func testStreamPlays() async throws {
+        try await film("https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8", "live stream (HLS)")
+    }
+
+    /// A page that opens windows by itself gets none; one that rewrites its address 5,000 times leaves the app answering.
+    func testFloodsAreContained() async {
+        let services = makeServices()
+        let tabs = Tabs(services: services)
+        let page = tabs.page
+        await page.perform { page.web.loadHTMLString("<script>for (let i = 0; i < 300; i++) window.open('https://example.com/' + i)</script>", baseURL: URL(string: "https://qa.blackcomb.example/")) }
+        try? await Task.sleep(for: .seconds(2))
+        print("QA: 300 window.open calls opened \(tabs.pages.count - 1) tabs")
+        XCTAssertEqual(tabs.pages.count, 1)
+
+        let started = Date()
+        _ = await script(page, "for (let i = 0; i < 5000; i++) { try { history.pushState({}, '', '/p' + i) } catch (e) { break } } document.title = 'x'.repeat(2e6); 1")
+        try? await Task.sleep(for: .seconds(1))
+        print("QA: address flood ended at \(page.address.suffix(12)) in \(Date().timeIntervalSince(started)) s, title \(page.title.count) characters")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 20)
+    }
+
+    /// A script that never ends must not take the app with it: the wait gives up and the tab can still be told to leave.
+    func testEndlessScriptLeavesTheAppAlive() async {
+        let page = await show("<p>before</p><script>setTimeout(() => { for (;;) {} }, 100)</script>")
+        try? await Task.sleep(for: .seconds(1))
+        let started = Date()
+        await page.load("https://example.com", timeout: 8)
+        print("QA: leaving a page stuck in a loop took \(Date().timeIntervalSince(started)) s, now at \(page.address)")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 15)
+    }
+
+    /// How long a short sum takes in Blackcomb's engine and in a fresh JavaScriptCore, the engine Safari uses.
+    func testEngineTimes() {
+        func time(_ work: () -> Void) -> Double {
+            let started = DispatchTime.now().uptimeNanoseconds
+            for _ in 0..<200 { work() }
+            return Double(DispatchTime.now().uptimeNanoseconds - started) / 200 / 1000
+        }
+        let ours = time { _ = Engine.run("(17*3+2)/5") }
+        let theirs = time { _ = JSContext()?.evaluateScript("(17*3+2)/5") }
+        let heavy = "let f=n=>n<2?n:f(n-1)+f(n-2); f(18)"
+        let oursHeavy = time { _ = Engine.run(heavy) }
+        let theirsHeavy = time { _ = JSContext()?.evaluateScript(heavy) }
+        print("QA: a sum, microseconds: Blackcomb \(Int(ours)), JavaScriptCore \(Int(theirs)). fib(18): Blackcomb \(Int(oursHeavy)), JavaScriptCore \(Int(theirsHeavy))")
     }
 }

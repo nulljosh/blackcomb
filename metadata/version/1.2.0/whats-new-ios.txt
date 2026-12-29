@@ -1,3 +1,4 @@
+Type a sum or a line of JavaScript in the address bar and the answer appears under it, worked out by Blackcomb's own engine.
 The address bar is now at the bottom on iPhone.
 A line under the address shows how far a page has loaded.
 Google is the default search engine. You can change it in Settings.

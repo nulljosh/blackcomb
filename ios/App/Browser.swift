@@ -91,7 +91,20 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         self.isPrivate = isPrivate
         let config = WKWebViewConfiguration()
         config.websiteDataStore = isPrivate ? .nonPersistent() : services.dataStore
+        // WebKit leaves "Safari" off its user agent, and sites that look for it serve an old or cut-down page.
+        let os = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        #if os(iOS)
+        config.applicationNameForUserAgent = "Version/\(os).0 Mobile/15E148 Safari/604.1"
+        config.allowsInlineMediaPlayback = true                  // a film plays in the page on iPhone, as in Safari
+        #else
+        config.applicationNameForUserAgent = "Version/\(os).0 Safari/605.1.15"
+        #endif
+        config.preferences.isElementFullscreenEnabled = true       // the full screen button in film players
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false   // a page opens a window when you click, not by itself
         web = WKWebView(frame: .zero, configuration: config)
+        #if os(macOS)
+        web.allowsMagnification = true                           // pinch to zoom on a trackpad
+        #endif
         super.init()
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -287,7 +300,8 @@ final class Tabs: ObservableObject {
     var page: Page { pages.first { $0.id == current } ?? pages[0] }
 
     private func wire(_ p: Page) {
-        p.onNewTab = { [weak self] url in self?.add(url.absoluteString) }
+        // A page that keeps opening windows stops at 100 tabs.
+        p.onNewTab = { [weak self] url in if let self, self.pages.count < 100 { self.add(url.absoluteString) } }
         p.onChange = { [weak self] in self?.save() }
     }
 

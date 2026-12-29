@@ -341,10 +341,16 @@ struct Suggestions: View {
     @ObservedObject var library: Library
     let engine: SearchEngine
     let pick: (String) -> Void
+    /// What Blackcomb's own engine makes of the text, when it is a sum or a line of JavaScript.
+    @State private var answer: String?
 
     var body: some View {
         let hits = library.suggestions(for: query)
         VStack(alignment: .leading, spacing: 0) {
+            if let answer {
+                row("equal", answer, "Copy") { copyToPasteboard(answer) }
+                    .accessibilityLabel("Answer: \(answer). Copies it.")
+            }
             row("magnifyingglass", "Search \(engine.name) for \u{201C}\(query)\u{201D}", nil) { pick(query) }
             ForEach(hits, id: \.url) { b in
                 row(library.isBookmarked(b.url) ? "star" : "clock", b.title, siteName(b.url)) { pick(b.url) }
@@ -353,6 +359,13 @@ struct Suggestions: View {
         .padding(.vertical, 4)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
+        .task(id: query) {
+            let typed = query
+            try? await Task.sleep(for: .milliseconds(80))   // wait for a pause in the typing
+            if Task.isCancelled { return }
+            let found = await Task.detached(priority: .userInitiated) { Engine.answer(typed) }.value
+            if !Task.isCancelled { answer = found.map { $0.count > 200 ? String($0.prefix(200)) + "…" : $0 } }
+        }
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String?, action: @escaping () -> Void) -> some View {
