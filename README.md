@@ -4,7 +4,7 @@
 
 A WebKit browser for Mac, iPhone and iPad, named after the mountain above Whistler. Live at [blackcomb.jaybulb.com](https://blackcomb.jaybulb.com).
 
-<img src="launch/gallery/00-live.png" width="720" alt="Blackcomb on the Mac">
+<img src="landing/shots/mac.gif" width="720" alt="Blackcomb on a Mac, going from one page to the next">
 
 ## Features
 
