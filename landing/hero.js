@@ -1,4 +1,4 @@
-// Hero: one full-bleed Blackcomb tab behind the copy. It types an address into the bar, loads the page, then lands one
+// One Blackcomb tab in the window under the mountain. It types an address into the bar, loads the page, then lands one
 // real feature, a different one each visit: tracker blocking, reading list, read aloud, private tab, find in page.
 document.addEventListener('DOMContentLoaded', function () {
   var wall = document.getElementById('bwall'); if (!wall) return;
@@ -45,7 +45,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     paint = function (ms) {
       var w = cv.clientWidth, h = cv.clientHeight;
-      if (!cur || !w || !h || (!still && scrollY > innerHeight * 1.2)) return;
+      var box = cv.getBoundingClientRect();
+      if (!cur || !w || !h || box.bottom < 0 || box.top > innerHeight) return;
       if (cv.width !== Math.floor(w * dpr) || cv.height !== Math.floor(h * dpr)) { gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       var m = SCENES[cur][0]; m.rotation.set(SCENES[cur][1], (ms || 0) * .00025, 0); gl.render(m, cam);
     };
