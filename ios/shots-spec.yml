@@ -1,0 +1,24 @@
+# The app plus a UI test that walks through it and photographs each step, for the demo GIFs (gifs workflow).
+include: project.yml
+targets:
+  BlackcombShots:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: UIShots
+    dependencies:
+      - target: Blackcomb
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nulljosh.lucarne.shots
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Blackcomb
+schemes:
+  BlackcombShots:
+    build:
+      targets:
+        Blackcomb: all
+        BlackcombShots: [test]
+    test:
+      targets:
+        - BlackcombShots
