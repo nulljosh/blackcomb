@@ -5,6 +5,29 @@
 - [ ] kmp/ port for Android/Windows/Linux (see native fleet rollout)
 - [x] Submit 2.0.0 for review (iOS and Mac), 2026-12-29. It replaces the 1.2.0 submission.
 
+## Gaps against other browsers (research pass 2026-12-29)
+Fixed in the next version: page dialogs, password sites, Choose File on the Mac, sign-in pop-ups, camera, microphone and location, plain http and router pages, links from private tabs staying private, asking before another app opens, Try Again on a failed page, Command-click and middle-click, long press to open in a tab, Print, pull to refresh, Web Inspector, back and forward lists, tab menu, find shortcuts, localhost, being offered links on the Mac.
+
+Still open:
+- [ ] Test on real devices: camera, microphone, location, Choose File, Print, pop-up sign-in.
+- [ ] Default browser on iPhone and iPad (needs Apple's `web-browser` entitlement, requested by hand), and a Make Default button on the Mac.
+- [ ] Passkeys on any site (needs Apple's `web-browser.public-key-credential` entitlement).
+- [ ] Reopen the tabs from last time. Today a launch starts on the start page on purpose: Joshua's call.
+- [ ] Bookmarks: edit, folders, reorder, import and export. History grouped by day, clearing by time range.
+- [ ] More than one window on the Mac.
+- [ ] Pinned tabs, drag to reorder the top strip, mute a tab and show which one is playing.
+- [ ] Address bar: arrow keys through suggestions, complete the top match.
+- [ ] Find in page: number of matches.
+- [ ] Save a page, image or linked file from the context menu (WebKit's own Download items do nothing on the Mac).
+- [ ] `window.print()` from a page's own print button.
+- [ ] Error pages: certificate details and a way past them.
+- [ ] Tracker blocking: a longer list and a per-site switch.
+- [ ] Reader for the page in front, without saving it first. Dark pages that follow the system.
+- [ ] Sound that keeps playing with the iPhone locked (App Review may ask why).
+- [ ] Larger text sizes: check the toolbar, start tiles and tab chips.
+- [ ] Web notifications: WebKit offers apps no way to do this yet.
+- Still skipped on purpose: sync, VPN, AI chat, extensions, password manager, ads.
+
 ## Gap matrix (mobbin pass 2026-11-07)
 Compared against App Store screens of Safari, Chrome, Edge, Firefox, Brave, DuckDuckGo, Orion, Arc Search, Opera, Aloha. One row per minor version, daily use first. Skipped on purpose: sync, VPN, AI chat, extensions, password manager, ads.
 

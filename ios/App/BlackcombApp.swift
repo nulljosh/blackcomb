@@ -29,7 +29,12 @@ struct BlackcombApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { BrowserView(tabs: tabs, services: services) }
+        WindowGroup {
+            BrowserView(tabs: tabs, services: services)
+                .onOpenURL { url in if ["http", "https"].contains(url.scheme?.lowercased()) { services.receive(url) } }
+                // A link from another app opens a tab in this window, not a second window.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         // The address bar sits in the title bar row beside the window buttons, like Safari's compact tabs.
@@ -54,7 +59,7 @@ struct BlackcombApp: App {
                 #endif
             }
             CommandGroup(after: .toolbar) {
-                Button("Reload Page") { tabs.page.web.reload() }.keyboardShortcut("r")
+                Button("Reload Page") { tabs.page.reload() }.keyboardShortcut("r")
                 Button("Stop Loading") { tabs.page.web.stopLoading() }.keyboardShortcut(".")
                 Divider()
             }
@@ -78,7 +83,7 @@ struct BlackcombApp: App {
             CommandGroup(after: .toolbar) {
                 Button("Float Current Tab") { floating.open(tabs.page.address, services: services) }
                     .keyboardShortcut("f", modifiers: [.command, .shift])
-                    .disabled(tabs.page.address.isEmpty)
+                    .disabled(tabs.page.address.isEmpty || tabs.page.isPrivate)
                 Button(floating.clickThrough ? "Turn Float Click-Through Off" : "Turn Float Click-Through On") {
                     floating.toggleClickThrough()
                 }
@@ -89,8 +94,11 @@ struct BlackcombApp: App {
                     .disabled(!floating.isOpen)
             }
             #endif
+            CommandGroup(replacing: .printItem) {
+                Button("Print…") { tabs.page.printPage() }.keyboardShortcut("p").disabled(tabs.page.web.url == nil)
+            }
             CommandGroup(after: .textEditing) {
-                Button("Find in Page") { services.finding = true }.keyboardShortcut("f")
+                Button("Find in Page") { services.finding = true; services.findTick += 1 }.keyboardShortcut("f")
                 Button("Translate Page") { services.translateTick += 1 }.keyboardShortcut("t", modifiers: [.command, .control])
                 Button("Open Location") { services.addressFocusTick += 1 }.keyboardShortcut("l")
             }
@@ -118,7 +126,7 @@ struct BlackcombApp: App {
             }
             CommandMenu("History") {
                 Button("Show History") { services.sheet = .history }.keyboardShortcut("y")
-                Button("Clear History") { services.library.clearHistory() }
+                Button("Clear History") { tabs.clearHistory() }
                 Button("Close Tabs and Clear Data…") { services.confirmBurn = true }.keyboardShortcut(.delete, modifiers: [.command, .shift])
                 Divider()
                 Button("Show Downloads") { services.sheet = .downloads }.keyboardShortcut("l", modifiers: [.command, .option])

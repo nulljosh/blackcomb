@@ -108,7 +108,7 @@ struct PanelView: View {
         switch sheet {
         case .bookmarks: BookmarksView(tabs: tabs, library: services.library)
         case .history: HistoryView(tabs: tabs, library: services.library)
-        case .settings: SettingsView(settings: services.settings, library: services.library)
+        case .settings: SettingsView(tabs: tabs, settings: services.settings, library: services.library)
         case .siteRules: SiteRulesView(page: tabs.page, sites: services.sites)
         case .reading: ReadingListView(tabs: tabs, services: services)
         case .downloads: DownloadsView(downloads: services.downloads)
@@ -171,13 +171,17 @@ struct PageView: View {
         VStack(spacing: 0) {
             if !bottomBar { chrome }
             if tabs.pages.count > 1, !sideTabs { TabStrip(tabs: tabs) }
-            if services.finding { FindBar(page: page, isShowing: $services.finding) }
+            if services.finding { FindBar(page: page, isShowing: $services.finding, tick: services.findTick) }
             if !bottomBar { addressSuggestions }
             if let error = page.errorMessage {
-                Text(error).font(.callout).padding().accessibilityLabel("Page error: " + error)
+                VStack(spacing: 8) {
+                    Text(error).font(.callout).multilineTextAlignment(.center).accessibilityLabel("Page error: " + error)
+                    Button("Try Again") { page.reload() }.buttonStyle(.bordered)
+                }
+                .padding()
             }
             // A tab that has not loaded anything shows the start page instead of an empty web view.
-            if page.web.url == nil, page.errorMessage == nil {
+            if page.web.url == nil, page.errorMessage == nil, !page.isPopup {
                 StartView(page: page, services: services)
             } else {
                 WebView(web: page.web).ignoresSafeArea(edges: bottomBar ? Edge.Set() : .bottom)
@@ -202,7 +206,13 @@ struct PageView: View {
             Text("Bookmarks, the reading list and site rules stay.")
         }
         .onChange(of: services.addressFocusTick) { _, _ in editing = true }
-        .onChange(of: editing) { _, on in page.editing = on }
+        .onChange(of: editing) { _, on in
+            page.editing = on
+            #if os(macOS)
+            // As on iPhone and in every browser, the whole address is selected, ready to be typed over.
+            if on { DispatchQueue.main.async { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) } }
+            #endif
+        }
         .onDisappear { page.editing = false }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -219,11 +229,13 @@ struct PageView: View {
             Button { page.web.goBack() } label: { Image(systemName: "chevron.left") }
                 .disabled(!page.canBack).keyboardShortcut("[", modifiers: .command)
                 .accessibilityLabel("Back")
+                .contextMenu { history(page.web.backForwardList.backList.reversed()) }
             Button { page.web.goForward() } label: { Image(systemName: "chevron.right") }
                 .disabled(!page.canForward).keyboardShortcut("]", modifiers: .command)
                 .accessibilityLabel("Forward")
+                .contextMenu { history(page.web.backForwardList.forwardList) }
             addressField
-            Button { if page.loading { page.web.stopLoading() } else { page.web.reload() } } label: {
+            Button { if page.loading { page.web.stopLoading() } else { page.reload() } } label: {
                 Image(systemName: page.loading ? "xmark" : "arrow.clockwise")
             }
             .accessibilityLabel(page.loading ? "Stop" : "Reload")
@@ -251,15 +263,27 @@ struct PageView: View {
         .background(page.isPrivate ? AnyShapeStyle(.thickMaterial) : AnyShapeStyle(.bar))
     }
 
+    /// Press and hold Back or Forward to jump several pages at once.
+    private func history(_ items: [WKBackForwardListItem]) -> some View {
+        ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
+            Button(item.title.flatMap { $0.isEmpty ? nil : $0 } ?? item.url.absoluteString) { page.web.go(to: item) }
+        }
+    }
+
     private var addressField: some View {
         HStack(spacing: 6) {
             Image(systemName: addressIcon).foregroundStyle(.secondary).font(.footnote)
-                .accessibilityLabel(page.secure ? "Secure connection" : "Address")
+                .accessibilityLabel(page.secure ? "Secure connection" : page.address.hasPrefix("http://") ? "Not secure" : "Address")
             TextField(page.isPrivate ? "Private tab: search or enter address" : "Search \(settings.engine.name) or enter address",
                       text: $page.address)
                 .textFieldStyle(.plain)
                 .focused($editing)
                 .onSubmit { page.go(page.address); editing = false }
+                .onKeyPress(.escape) {
+                    page.address = page.web.url?.absoluteString ?? ""
+                    editing = false
+                    return .handled
+                }
                 #if os(iOS)
                 .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
@@ -279,10 +303,10 @@ struct PageView: View {
     }
 
     private var addressIcon: String {
+        if page.address.hasPrefix("http://") { return "exclamationmark.triangle" }   // the warning comes first
         if page.isPrivate { return "eyeglasses" }
         if services.agentActive { return "sparkles" }
         if page.secure { return "lock.fill" }
-        if page.address.hasPrefix("http://") { return "exclamationmark.triangle" }
         return "magnifyingglass"
     }
 
@@ -306,15 +330,17 @@ struct PageView: View {
             .disabled(page.web.url == nil)
             Toggle(isOn: $settings.blockTrackers) { Label("Block Trackers and Ads", systemImage: "shield") }
             Button { services.sheet = .siteRules } label: { Label("Site Rules", systemImage: "slider.horizontal.3") }
-                .disabled(SiteKey.key(for: page.web.url) == nil)
+                .disabled(SiteKey.key(for: page.web.url) == nil || page.isPrivate)   // rules are saved to disk
             #if os(iOS)
             Button { tabs.startPair() } label: { Label("Pair: Two Pages at Once", systemImage: "rectangle.split.2x1") }
             #else
             Button { FloatController.shared.open(page.address, services: services) } label: {
                 Label("Float This Page", systemImage: "pip")
             }
-            .disabled(page.address.isEmpty)
+            .disabled(page.address.isEmpty || page.isPrivate)   // the float window would record it
             #endif
+            Button { page.printPage() } label: { Label("Print", systemImage: "printer") }
+                .disabled(page.web.url == nil)
             if let url = page.web.url {
                 ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                 Button { copyToPasteboard(url.absoluteString) } label: { Label("Copy Link", systemImage: "link") }
@@ -418,13 +444,21 @@ struct TabChip: View {
             .background(tabs.current == page.id ? Color.accentColor.opacity(0.18) : .clear, in: Capsule())
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Duplicate Tab") { tabs.add(page.web.url?.absoluteString ?? "", isPrivate: page.isPrivate) }
+            Button("Close Tab") { tabs.close(page) }.disabled(tabs.pages.count == 1)
+            Button("Close Other Tabs") { tabs.closeOthers(than: page) }.disabled(tabs.pages.count == 1)
+        }
         .accessibilityLabel((page.isPrivate ? "Private tab, " : "Tab, ") + page.title)
+        .accessibilityAddTraits(tabs.current == page.id ? .isSelected : [])
+        .accessibilityAction(named: "Close Tab") { tabs.close(page) }
     }
 }
 
 struct FindBar: View {
     @ObservedObject var page: Page
     @Binding var isShowing: Bool
+    let tick: Int
     @State private var text = ""
     @State private var found: Bool?
     @FocusState private var focused: Bool
@@ -435,20 +469,22 @@ struct FindBar: View {
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .onSubmit { run(backwards: false) }
+                .onKeyPress(.escape) { isShowing = false; return .handled }
                 #if os(iOS)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
             if found == false { Text("Not found").font(.footnote).foregroundStyle(.secondary) }
             Button { run(backwards: true) } label: { Image(systemName: "chevron.up") }
-                .accessibilityLabel("Previous match")
+                .accessibilityLabel("Previous match").keyboardShortcut("g", modifiers: [.command, .shift])
             Button { run(backwards: false) } label: { Image(systemName: "chevron.down") }
-                .accessibilityLabel("Next match")
+                .accessibilityLabel("Next match").keyboardShortcut("g", modifiers: .command)
             Button("Done") { isShowing = false }
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(.bar)
         .onAppear { focused = true }
+        .onChange(of: tick) { _, _ in focused = true }
     }
 
     private func run(backwards: Bool) {

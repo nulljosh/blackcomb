@@ -37,6 +37,8 @@ func resolve(_ input: String, engine: SearchEngine = .google) -> URL? {
     let s = input.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !s.isEmpty else { return nil }
     if s.contains("://"), let u = URL(string: s) { return u }
+    // A server on this machine has no certificate.
+    if s.range(of: #"^(localhost|127\.0\.0\.1)(:\d+)?(/\S*)?$"#, options: .regularExpression) != nil { return URL(string: "http://" + s) }
     if !s.contains(" "), s.contains("."), let u = URL(string: "https://" + s) { return u }
     return engine.searchURL(s)
 }
@@ -80,17 +82,36 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     private var watches: [NSKeyValueObservation] = []
     /// A link asked for a new window (target=_blank). The tab list opens it as a tab.
     var onNewTab: ((URL) -> Void)?
+    /// Command-click, middle-click or the long press menu: a tab that opens behind this one.
+    var onBackgroundTab: ((URL) -> Void)?
+    /// A script asked for a new window. The new page is built already and must stay tied to this one.
+    var onAdopt: ((Page, _ background: Bool) -> Void)?
+    /// A script closed its own window.
+    var onClose: ((Page) -> Void)?
+    /// Opened by another page's script, so it shows its web view even before it has an address.
+    private(set) var isPopup = false
+    /// Dialogs shown since the last load (PageUI.swift).
+    var dialogs = 0
+    /// The address that did not load, for Try Again.
+    private(set) var failedURL: URL?
     /// Something worth saving changed (a page finished loading).
     var onChange: (() -> Void)?
     /// Callers waiting for the current load to end (the automation server). Resumed by didFinish, didFail or a timeout.
     private var waiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
     /// `start` nil opens the homepage, "" opens nothing.
-    init(_ start: String? = nil, services: Services = .shared, isPrivate: Bool = false) {
+    init(_ start: String? = nil, services: Services = .shared, isPrivate: Bool = false,
+         popup: WKWebViewConfiguration? = nil) {
         self.services = services
         self.isPrivate = isPrivate
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = isPrivate ? .nonPersistent() : services.dataStore
+        // A script's new window must use the configuration WebKit hands over, which keeps the opener's cookies.
+        let config = popup ?? WKWebViewConfiguration()
+        if popup == nil {
+            config.websiteDataStore = isPrivate ? .nonPersistent() : services.dataStore
+        } else {
+            config.userContentController = WKUserContentController()   // its own site rules, not the opener's
+        }
+        isPopup = popup != nil
         // WebKit leaves "Safari" off its user agent, and sites that look for it serve an old or cut-down page.
         let os = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         #if os(iOS)
@@ -101,7 +122,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         #endif
         config.preferences.isElementFullscreenEnabled = true       // the full screen button in film players
         config.preferences.javaScriptCanOpenWindowsAutomatically = false   // a page opens a window when you click, not by itself
-        web = WKWebView(frame: .zero, configuration: config)
+        web = BrowserWebView(frame: .zero, configuration: config)
         #if os(macOS)
         web.allowsMagnification = true                           // pinch to zoom on a trackpad
         #endif
@@ -109,6 +130,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
+        web.isInspectable = true                                  // Safari's Develop menu can inspect pages
+        #if os(iOS)
+        let pull = UIRefreshControl()
+        pull.addAction(UIAction { [weak self] _ in self?.reload() }, for: .valueChanged)
+        web.scrollView.refreshControl = pull
+        #endif
         services.blocker.register(web)
         services.siteBlocker.register(web)
         // The navigation delegate only speaks when a load starts and ends. Watching the web view also catches
@@ -139,6 +166,17 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         guard let u = resolve(input, engine: services.settings.engine) else { return }
         editing = false   // what was typed has been sent, so the address may follow the page again
         web.load(URLRequest(url: u))
+    }
+
+    /// Reload, or another try at the address that failed.
+    func reload() {
+        if errorMessage != nil, let failedURL { web.load(URLRequest(url: failedURL)) } else { web.reload() }
+    }
+
+    private func endPull() {
+        #if os(iOS)
+        web.scrollView.refreshControl?.endRefreshing()
+        #endif
     }
 
     /// Runs `action` (a load, back, forward or reload) and returns once the page finishes or fails, or after `timeout`.
@@ -179,7 +217,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         secure = web.url?.scheme == "https" && web.hasOnlySecureContent
     }
 
-    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { errorMessage = nil; sync() }
+    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { errorMessage = nil; failedURL = nil; dialogs = 0; sync() }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         sync()
         if !isPrivate, let url = w.url, url.scheme == "https" || url.scheme == "http" {
@@ -187,11 +225,19 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             Task { await services.icons.learn(from: w) }
         }
         onChange?()
+        endPull()
         flushWaiters()
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) {
         sync()
-        if (e as NSError).code != NSURLErrorCancelled { errorMessage = e.localizedDescription }
+        let error = e as NSError
+        // Cancelled, or turned into a download (WebKit's code 102): neither is a failure.
+        if error.code != NSURLErrorCancelled, !(error.domain == "WebKitErrorDomain" && error.code == 102) {
+            errorMessage = e.localizedDescription
+            failedURL = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL
+            if !editing, let failedURL { address = failedURL.absoluteString }
+        }
+        endPull()
         flushWaiters()
     }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
@@ -208,7 +254,22 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction,
                  preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         if action.shouldPerformDownload { return (.download, preferences) }
-        return await decide(request: action.request, mainFrame: action.targetFrame?.isMainFrame ?? true, preferences: preferences)
+        if opensBehind(action), action.targetFrame != nil, let url = action.request.url, let onBackgroundTab {
+            onBackgroundTab(url)
+            return (.cancel, preferences)
+        }
+        return await decide(request: action.request, mainFrame: action.targetFrame?.isMainFrame ?? true,
+                            tapped: action.navigationType == .linkActivated && action.sourceFrame.isMainFrame,
+                            preferences: preferences)
+    }
+
+    /// Command-click, or a middle click on the Mac.
+    private func opensBehind(_ action: WKNavigationAction) -> Bool {
+        guard action.navigationType == .linkActivated else { return false }
+        #if os(macOS)
+        if action.buttonNumber == 4 { return true }
+        #endif
+        return action.modifierFlags.contains(.command)
     }
 
     /// What the page cannot show, or what the server marks as an attachment, is saved as a download.
@@ -227,7 +288,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     }
 
     /// The decision behind the delegate call, kept apart so tests can run it without a real navigation.
-    func decide(request: URLRequest, mainFrame: Bool = true,
+    func decide(request: URLRequest, mainFrame: Bool = true, tapped: Bool = false,
                 preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         guard let url = request.url, let scheme = url.scheme?.lowercased() else { return (.allow, preferences) }
         if ["http", "https"].contains(scheme) {
@@ -235,7 +296,13 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             return (.allow, preferences)
         }
         if ["about", "blob", "data", "file"].contains(scheme) { return (.allow, preferences) }
-        openExternally(url)
+        // A tapped mail, phone or text link goes straight there. Anything else opens another app only after a yes.
+        if tapped && ["mailto", "tel", "sms"].contains(scheme) {
+            openExternally(url)
+        } else if await ask(over: web, title: "Open in another app?",
+                            message: "\(web.url?.host() ?? "This page") wants to open a \(scheme) link.", ok: "Open") != nil {
+            openExternally(url)
+        }
         return (.cancel, preferences)
     }
 
@@ -256,6 +323,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let rule = services.sites.rule(for: w.url)
         guard rule.allowsNewWindow(userTappedLink: action.navigationType == .linkActivated) else { return nil }
+        let background = opensBehind(action)
+        if let onAdopt {
+            let child = Page("", services: services, isPrivate: isPrivate, popup: config)
+            onAdopt(child, background)
+            return child.web
+        }
         if let url = action.request.url { onNewTab?(url) }
         return nil
     }
@@ -301,16 +374,35 @@ final class Tabs: ObservableObject {
 
     private func wire(_ p: Page) {
         // A page that keeps opening windows stops at 100 tabs.
-        p.onNewTab = { [weak self] url in if let self, self.pages.count < 100 { self.add(url.absoluteString) } }
+        p.onNewTab = { [weak self, weak p] url in
+            if let self, self.pages.count < 100 { self.add(url.absoluteString, isPrivate: p?.isPrivate ?? false) }
+        }
+        p.onBackgroundTab = { [weak self, weak p] url in
+            if let self, self.pages.count < 100 { self.add(url.absoluteString, isPrivate: p?.isPrivate ?? false, background: true) }
+        }
+        p.onAdopt = { [weak self] child, background in
+            if let self, self.pages.count < 100 { self.insert(child, background: background) }
+        }
+        p.onClose = { [weak self] p in self?.close(p) }
         p.onChange = { [weak self] in self?.save() }
     }
 
-    func add(_ start: String? = nil, isPrivate: Bool = false) {
-        let p = Page(start, services: services, isPrivate: isPrivate)
+    func add(_ start: String? = nil, isPrivate: Bool = false, background: Bool = false) {
+        insert(Page(start, services: services, isPrivate: isPrivate), background: background)
+    }
+
+    private func insert(_ p: Page, background: Bool) {
         wire(p)
         pages.append(p)
-        current = p.id
+        if !background { current = p.id }
         save()
+    }
+
+    /// Clearing history also forgets the closed tabs and the icons of the sites visited.
+    func clearHistory() {
+        closed = []
+        services.library.clearHistory()
+        services.icons.removeAll()
     }
 
     func close(_ p: Page) {
@@ -410,7 +502,7 @@ final class Tabs: ObservableObject {
             if let second { pair.second.go(second) }
             return
         }
-        let p = Page(second, services: services)
+        let p = Page(second, services: services, isPrivate: page.isPrivate)
         p.onNewTab = { [weak p] url in p?.go(url.absoluteString) }
         pair = PairModel(first: page, second: p)
     }

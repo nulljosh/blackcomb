@@ -230,6 +230,71 @@ final class ContentBlockerTests: XCTestCase {
 }
 
 @MainActor
+final class PageAsksTests: XCTestCase {
+    /// WebKit only calls a delegate method whose name it knows, and a near miss compiles without a word.
+    func testWebKitCanAskForEverything() {
+        let page = Page("", services: makeServices())
+        var names = ["webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:",
+                     "webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:",
+                     "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:",
+                     "webView:didReceiveAuthenticationChallenge:completionHandler:",
+                     "webViewDidClose:"]
+        #if os(macOS)
+        names.append("webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:")
+        #endif
+        for name in names { XCTAssertTrue(page.responds(to: NSSelectorFromString(name)), name) }
+    }
+
+    func testPopupStaysTiedToItsOpener() async throws {
+        let t = Tabs(services: makeServices())
+        t.page.web.loadHTMLString("<p>opener</p>", baseURL: URL(string: "https://example.com"))
+        try await Task.sleep(for: .seconds(2))
+        let tied = try await t.page.web.evaluateJavaScript("window.open('about:blank') !== null") as? Bool
+        XCTAssertEqual(tied, true)
+        XCTAssertEqual(t.pages.count, 2)
+    }
+
+    func testLinksFromAPrivateTabStayPrivate() {
+        let t = Tabs(services: makeServices())
+        t.add("", isPrivate: true)
+        let mine = t.page
+        mine.onNewTab?(URL(string: "https://example.com")!)
+        XCTAssertTrue(t.page.isPrivate)
+        mine.onBackgroundTab?(URL(string: "https://example.org")!)
+        XCTAssertTrue(t.pages.last!.isPrivate)
+        XCTAssertNotEqual(t.page.id, t.pages.last!.id, "a background tab does not come forward")
+    }
+
+    func testClearingHistoryForgetsClosedTabs() {
+        let t = Tabs(services: makeServices())
+        t.add("https://example.com")
+        t.page.web.loadHTMLString("<p>x</p>", baseURL: URL(string: "https://example.com"))
+        t.close(t.page)
+        t.clearHistory()
+        XCTAssertTrue(t.closed.isEmpty)
+    }
+
+    func testLocalhostIsAnAddress() {
+        XCTAssertEqual(resolve("localhost:3000/a")?.absoluteString, "http://localhost:3000/a")
+        XCTAssertEqual(resolve("localhost")?.absoluteString, "http://localhost")
+        XCTAssertTrue(resolve("localhost tutorial")!.absoluteString.contains("google.com"))
+    }
+
+    func testAFailedLoadCanBeRetried() {
+        let page = Page("", services: makeServices())
+        let url = URL(string: "https://nowhere.invalid/")!
+        page.webView(page.web, didFailProvisionalNavigation: nil,
+                     withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost,
+                                        userInfo: [NSURLErrorFailingURLErrorKey: url]))
+        XCTAssertEqual(page.failedURL, url)
+        XCTAssertEqual(page.address, url.absoluteString)
+        page.webView(page.web, didStartProvisionalNavigation: nil)
+        page.webView(page.web, didFail: nil, withError: NSError(domain: "WebKitErrorDomain", code: 102))
+        XCTAssertNil(page.errorMessage, "a download is not an error")
+    }
+}
+
+@MainActor
 final class NavigationFailureTests: XCTestCase {
     func testFailuresAreVisibleAndClearOnNavigation() {
         let page = Page("", services: makeServices())

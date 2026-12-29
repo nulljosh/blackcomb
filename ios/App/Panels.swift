@@ -89,7 +89,7 @@ struct HistoryView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
             .confirmationDialog("Clear all browsing history?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Clear History", role: .destructive) { library.clearHistory() }
+                Button("Clear History", role: .destructive) { tabs.clearHistory() }
             }
         }
         #if os(macOS)
@@ -99,6 +99,7 @@ struct HistoryView: View {
 }
 
 struct SettingsView: View {
+    let tabs: Tabs
     @ObservedObject var settings: Settings
     @ObservedObject var library: Library
     @Environment(\.dismiss) private var dismiss
@@ -150,9 +151,9 @@ struct SettingsView: View {
                 AutomationSection(settings: settings)
                 #endif
                 Section("Data") {
-                    Button("Clear History") { library.clearHistory() }.disabled(library.history.isEmpty)
+                    Button("Clear History") { tabs.clearHistory() }.disabled(library.history.isEmpty)
                     Button(cleared ? "Website Data Cleared" : "Clear Cookies and Website Data") {
-                        WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+                        Services.shared.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
                                                                 modifiedSince: .distantPast) { cleared = true }
                     }
                     .disabled(cleared)
