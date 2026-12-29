@@ -144,3 +144,17 @@ h1{font-size:clamp(2.5rem,7.4vw,5.2rem);font-weight:700;letter-spacing:-.035em;l
 .credit a{display:inline-block;padding:14px 4px;margin:-8px 0;color:var(--accent)}
 .faq summary{min-height:48px;display:flex;align-items:center}
 @media (max-width:699px){.shots{padding-top:56px}.shot-row{gap:12px;align-items:center}.shot-row .mac{width:66%;border-radius:10px}.shot-row .phone{width:31%;border-radius:16px}}
+
+/* The speed table. */
+.speed{padding:80px 16px 0;text-align:center}
+.speed h2{font-size:clamp(2rem,4.6vw,3rem);line-height:1.08;letter-spacing:-.03em}
+.speed>p{margin:12px auto 0;max-width:560px;color:var(--dim);font-size:17px;line-height:26px}
+.speed .credit{font-size:12px;line-height:18px;margin-top:20px}
+.speed-box{max-width:760px;margin:32px auto 0}
+.speed table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;line-height:20px}
+.speed caption{caption-side:top;padding-bottom:12px;color:var(--dim);font-size:13px}
+.speed th,.speed td{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line);font-weight:400}
+.speed th[scope=row]{text-align:left}
+.speed thead th{font-weight:600}
+.speed .win{color:var(--accent);font-weight:700}
+@media (max-width:560px){.speed{padding-top:56px}.speed table{font-size:13px}.speed th,.speed td{padding:12px 4px}}
