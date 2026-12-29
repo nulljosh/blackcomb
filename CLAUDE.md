@@ -24,7 +24,7 @@ v2.0.0, WebKit browser. Named after the mountain above Whistler (Blackcomb, 2026
 - `BLACKCOMB_PROFILE=name` env var gives a throwaway library, defaults and cookie store for QA runs.
 - `ios/Tests/BlackcombTests.swift`: resolve, tabs, library, settings, a real WebKit compile of the blocker rules, and (macOS) the automation parser, auth and MCP/REST routing.
 - `worker/index.js`: `/go?u=` demo proxy for the landing (strips frame-blocking headers; GET, iframe-only, no cookies, frame sandboxed without allow-same-origin).
-- `landing/`: the icon's mountain as hero and footer, a browser tab at work under it (hero.js types an address, loads, lands one feature) and the feature cells; start.html stands alone; `privacy.html` and `support.html` are the URLs App Store Connect uses. Deployed via `deploy.sh`.
+- `landing/`: the icon's mountain as hero and footer (mountains.js moves it: tap to ski, drag to change the time, gondola), with a browser window inside the hero showing made-up pages (hero.js) and the feature cells; start.html stands alone; `privacy.html` and `support.html` are the URLs App Store Connect uses. Deployed via `deploy.sh`.
 - `preview.sh`: App Store preview video. `sh preview.sh record` films the iPhone simulator, `sh preview.sh cut [start] [length]` makes the 886x1920 file for the listing.
 
 ## Build
