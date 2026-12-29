@@ -11,7 +11,7 @@ Close every gap in the mobbin matrix in `roadmap.md` against Safari, Chrome, Ori
 - Grade: A. Left for A+: iPhone visual QA in the simulator, App Store preview video (iPhone simulator recording at device size), translate visible text first on long pages.
 
 ## Next, in order
-1. Joshua's yes, then submit 1.2.0 for review on iOS and Mac with the new listing copy and screenshots.
+1. 2.0.0 is in review on iOS and Mac (submitted 2026-12-29; 1.2.0 was withdrawn for it). On approval, check the store pages. Loop-heavy maths still trails Safari's engine; closing it needs a Mac-only machine-code compiler (allow-jit entitlement, ask first).
 2. App Store preview video: the editing and cutting steps are ready in `preview.sh`. Do not film it until Joshua asks.
 3. iPhone QA in the simulator (only with fresh session usage): start page, tab overview, Pair, downloads to Files, dark mode.
 
