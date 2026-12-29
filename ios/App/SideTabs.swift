@@ -73,7 +73,7 @@ struct SideTabs: View {
                 if let icon = icons.icon(for: bookmark.url) {
                     icon.resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: 22, height: 22)
                 } else {
-                    Text(siteLetter(bookmark.url)).font(.headline).foregroundStyle(Color.accentColor)
+                    Image(systemName: "globe").font(.headline).foregroundStyle(Color.accentColor)
                 }
             }
             .frame(height: 40)
