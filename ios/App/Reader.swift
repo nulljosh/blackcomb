@@ -135,6 +135,8 @@ struct ReaderView: View {
     @ObservedObject var tabs: Tabs
     @ObservedObject var services: Services
     @AppStorage("readerSize") private var size = 18.0
+    /// The system's text size scales the reader's own.
+    @ScaledMetric(relativeTo: .body) private var scale = 1.0
     @StateObject private var speaker = Speaker()
 
     var body: some View {
@@ -143,7 +145,7 @@ struct ReaderView: View {
                 Text(saved.title).font(.title.bold())
                 Text(saved.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 controls
-                Text(saved.text).font(.system(size: size)).lineSpacing(size * 0.35).textSelection(.enabled)
+                Text(saved.text).font(.system(size: size * scale)).lineSpacing(size * scale * 0.35).textSelection(.enabled)
             }
             .frame(maxWidth: 680, alignment: .leading).padding(24)
             .frame(maxWidth: .infinity)

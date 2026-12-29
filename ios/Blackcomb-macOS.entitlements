@@ -10,6 +10,17 @@
 	<true/>
 	<key>com.apple.security.files.downloads.read-write</key>
 	<true/>
+	<!-- A page's Choose File button, camera, microphone, location and Print. Each still asks you first. -->
+	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.personal-information.location</key>
+	<true/>
+	<key>com.apple.security.print</key>
+	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<!-- The local automation server (Automation.swift) listens on 127.0.0.1 only, and only when switched on in Settings. -->

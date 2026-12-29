@@ -6,6 +6,7 @@ v2.1.0, WebKit browser. Named after the mountain above Whistler (Blackcomb, 2026
 
 - `ios/App/BlackcombApp.swift`: app entry and the menu commands (New Tab, Private Tab, Find, Bookmarks, History, Settings).
 - `ios/App/Browser.swift`: `resolve()` (input to URL, uses the chosen `SearchEngine`), `Page` (one `WKWebView` + navigation/UI delegate; opens `target=_blank` links as tabs, hands mailto:/tel: to the system), `Tabs` (open tabs; a launch starts on the start page, only tab groups are kept between launches).
+- `ios/App/PageUI.swift`: what a page asks for (alert, confirm, prompt, HTTP password, Choose File, long press menu, Print). WebKit calls these by exact name and a near miss compiles silently, so `PageAsksTests` checks each one.
 - `ios/App/Library.swift`: bookmarks and history as two JSON files in Application Support (history capped at 500, newest first, repeat visits move to the top).
 - `ios/App/Services.swift`: `Settings` (engine, homepage, tracker blocking), `ContentBlocker` (WebKit content rule list of ad and tracking hosts), `Services` (shared state and the open sheet).
 - `ios/App/Views.swift`: browser chrome, address suggestions, tab strip, find bar. `ios/App/Panels.swift`: Bookmarks, History and Settings. `ios/App/Downloads.swift`: WKDownload delegate, Downloads list. `ios/App/Icons.swift`: site icons learned from visited pages, or for a favorite asked from its own site; kept on device. `ios/App/TabGrid.swift`: tab overview. `ios/App/Translate.swift`: Translate Page on device (Translation framework, text nodes in the defaultClient world).
