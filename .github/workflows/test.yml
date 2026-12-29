@@ -17,18 +17,29 @@ jobs:
     permissions: {contents: read, pull-requests: read}
     outputs:
       app: ${{ steps.files.outputs.app }}
+      engine: ${{ steps.files.outputs.engine }}
     steps:
       - id: files
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
           WEB: '^[^/]+\.md$|^(docs|landing|launch|worker)/'
+          ENGINE: '^ios/App/Engine|^tools/jit/'
         run: |
-          app=true
-          if [ -n "$PR" ] && files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" -q '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
-            if left=$(printf '%s\n' "$files" | grep -vE "$WEB"); then echo "$left"; elif [ $? = 1 ]; then app=false; fi
+          app=true engine=true
+          if [ -n "$PR" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" -q '.[] | .filename, (.previous_filename // empty)') || files=
+          else
+            files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" -q 'if (.files | length) < 300 then .files[] | .filename, (.previous_filename // empty) else empty end') || files=
           fi
-          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+          if [ -n "$files" ]; then
+            if [ -n "$PR" ]; then
+              if left=$(printf '%s\n' "$files" | grep -vE "$WEB"); then echo "$left"; elif [ $? = 1 ]; then app=false; fi
+            fi
+            if ! printf '%s\n' "$files" | grep -qE "$ENGINE"; then engine=false; fi
+          fi
+          printf 'app=%s\nengine=%s\n' "$app" "$engine" | tee -a "$GITHUB_OUTPUT"
 
   test:
     needs: changes
@@ -40,7 +51,13 @@ jobs:
         shell: bash  # turns on pipefail; without it `| tail` reported failed tests as passed
     steps:
       - uses: actions/checkout@v4
-      - run: command -v xcodegen || brew install xcodegen
+      - name: XcodeGen (Homebrew no longer builds it for Intel and takes eight minutes)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: xcodegen generate
         working-directory: ios
       - name: Tests on the Mac
@@ -54,7 +71,7 @@ jobs:
   # The speed compiler writes one kind of code for Intel Macs and another for M chips, so it is checked on both.
   speed-compiler:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.engine == 'true'
     strategy:
       fail-fast: false
       matrix:

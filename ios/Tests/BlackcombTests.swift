@@ -787,7 +787,7 @@ final class WebQATests: XCTestCase {
         let page = await show("""
         <canvas id=c width=64 height=64></canvas><script>
         const gl = c.getContext('webgl2') || c.getContext('webgl');
-        if (!gl) window.result = 'none'; else {
+        if (!gl || gl.isContextLost() || !gl.getParameter(gl.VERSION)) window.result = 'none'; else {
           gl.clearColor(1, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
           const px = new Uint8Array(4); gl.readPixels(32, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
           window.result = Array.from(px).join(',') + ' ' + gl.getParameter(gl.VERSION);
