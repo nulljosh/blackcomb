@@ -49,9 +49,15 @@ final class TabsTests: XCTestCase {
         XCTAssertEqual(t.current, ids[0])
     }
 
-    func testSiteLetter() {
-        XCTAssertEqual(siteLetter("https://www.github.com/"), "G")
-        XCTAssertEqual(siteLetter(""), "?")
+    func testIconCandidatesBiggestFirst() {
+        let html = """
+        <link rel="icon" href="/small.ico">
+        <link rel="mask-icon" href="/mask.png"><link rel="icon" href="/drawn.svg">
+        <link href="//cdn.example/big.png" sizes="180x180" rel="apple-touch-icon">
+        <link rel='apple-touch-icon' sizes='120x120' href='mid.png'>
+        """
+        let found = SiteIcons.candidates(html: html, base: URL(string: "https://site.example/a/")!)
+        XCTAssertEqual(found.map(\.absoluteString), ["https://cdn.example/big.png", "https://site.example/a/mid.png", "https://site.example/small.ico"])
     }
 
     func testLaunchStartsOnStartPage() {

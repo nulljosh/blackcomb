@@ -5,11 +5,6 @@ func siteName(_ address: String) -> String {
     URL(string: address)?.host().map(SiteKey.normalise) ?? address
 }
 
-/// The letter a site wears until its icon has been seen.
-func siteLetter(_ address: String) -> String {
-    siteName(address).first(where: { $0.isLetter || $0.isNumber }).map { String($0).uppercased() } ?? "?"
-}
-
 extension SavedPage {
     var host: String { siteName(url) }
 
@@ -68,7 +63,7 @@ struct StartView: View {
                     section("Favorites") {
                         LazyVGrid(columns: tileColumns, spacing: 16) {
                             ForEach(library.bookmarks.prefix(12)) { b in
-                                Tile(title: b.title, address: b.url, icon: services.icons.icon(for: b.url)) { page.go(b.url) }
+                                Tile(title: b.title, icon: services.icons.icon(for: b.url), fills: services.icons.fills(b.url)) { page.go(b.url) }
                             }
                         }
                     }
@@ -77,7 +72,7 @@ struct StartView: View {
                     section("Recent") {
                         LazyVGrid(columns: tileColumns, spacing: 16) {
                             ForEach(recent) { h in
-                                Tile(title: siteName(h.url), address: h.url, icon: services.icons.icon(for: h.url)) { page.go(h.url) }
+                                Tile(title: siteName(h.url), icon: services.icons.icon(for: h.url), fills: services.icons.fills(h.url)) { page.go(h.url) }
                             }
                         }
                     }
@@ -99,6 +94,14 @@ struct StartView: View {
             }
             .frame(maxWidth: 720, alignment: .leading).padding(24)
             .frame(maxWidth: .infinity)
+        }
+        // Favorites not visited yet get their icon from their own site, never from a private tab.
+        .task(id: library.bookmarks.prefix(12).map(\.url)) {
+            guard !page.isPrivate else { return }
+            for b in library.bookmarks.prefix(12) {
+                let address = b.url
+                Task { await services.icons.fetch(for: address) }
+            }
         }
         // The address bar is the one place to type, so it takes focus here like Safari's start page.
         .onAppear { services.addressFocusTick += 1 }
@@ -136,11 +139,11 @@ struct StartView: View {
     }
 }
 
-/// A site as a rounded square: its own icon once you have visited it, else its first letter.
+/// A site as a rounded square wearing its own icon, or a globe when it has none.
 private struct Tile: View {
     let title: String
-    let address: String
     let icon: Image?
+    let fills: Bool
     let action: () -> Void
 
     var body: some View {
@@ -149,12 +152,13 @@ private struct Tile: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous).fill(icon == nil ? Color.accentColor.opacity(0.14) : Color.white)
                     if let icon {
-                        icon.resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: 36, height: 36)
+                        icon.resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: fills ? 60 : 36, height: fills ? 60 : 36)
                     } else {
-                        Text(siteLetter(address)).font(.system(.title, weight: .semibold)).foregroundStyle(Color.accentColor)
+                        Image(systemName: "globe").font(.system(.title)).foregroundStyle(Color.accentColor)
                     }
                 }
                 .frame(width: 60, height: 60)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Text(title).font(.caption).lineLimit(1).frame(maxWidth: 88)
             }
             .contentShape(Rectangle())
