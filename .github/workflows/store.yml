@@ -18,7 +18,13 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v4
-      - run: command -v xcodegen || brew install xcodegen
+      - name: XcodeGen (Homebrew no longer builds it for Intel and takes eight minutes)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Archive both
         run: |
           export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); echo "$DEVELOPER_DIR"
