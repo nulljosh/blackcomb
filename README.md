@@ -1,6 +1,6 @@
 <img src="icon.svg" width="80" alt="">
 
-![version](https://img.shields.io/badge/version-v2.0.0-blue) ![license](https://img.shields.io/badge/license-MIT-green)
+![version](https://img.shields.io/badge/version-v2.0.0-blue) ![license](https://img.shields.io/badge/license-Apache--2.0-green)
 
 A WebKit browser for Mac, iPhone and iPad, named after the mountain above Whistler. Live at [blackcomb.jaybulb.com](https://blackcomb.jaybulb.com).
 
@@ -23,4 +23,4 @@ cd ios && xcodegen && open Blackcomb.xcodeproj
 
 ## License
 
-MIT
+Apache 2.0
