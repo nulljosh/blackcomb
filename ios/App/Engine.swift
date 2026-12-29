@@ -72,6 +72,9 @@ final class Obj {
         }
     }
 
+    /// Room for what a literal is about to write, so it is not moved as it grows.
+    func reserve(_ n: Int) { props.reserveCapacity(n); order.reserveCapacity(n) }
+
     /// Own keys the way JavaScript lists them: whole numbers first, in order, then the rest as they were added.
     var keys: [String] {
         if kind == .array { return items.indices.map(String.init) + order }
@@ -1243,6 +1246,7 @@ final class Machine {
         case .array(let nodes): return try list(try values(nodes, scope))
         case .object(let pairs):
             let o = make(.plain)
+            o.reserve(pairs.count)
             for (key, value) in pairs {
                 if let key {
                     let k = try text(eval(key, scope))
