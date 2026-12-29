@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 enum SearchEngine: String, CaseIterable, Identifiable {
-    case duckDuckGo, brave, ecosia, startpage, google
+    case google, duckDuckGo, brave, ecosia, startpage
     var id: String { rawValue }
 
     var name: String {
