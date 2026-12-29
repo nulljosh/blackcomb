@@ -237,7 +237,7 @@ final class FastStack {
     // Whole numbers are nearly every case, and dividing them as such is several times faster.
     if a >= 0, a <= 2_147_483_647, b >= 1, b <= 2_147_483_647 {
         let m = Int32(a), n = Int32(b)
-        if Double(m) == a, Double(n) == b, a != 0 { return Double(m % n) }
+        if Double(m) == a, Double(n) == b, a != 0 { return Double(n & (n &- 1) == 0 ? m & (n &- 1) : m % n) }   // halving is most of them
     }
     return a.truncatingRemainder(dividingBy: b)
 }
