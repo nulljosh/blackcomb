@@ -51,6 +51,20 @@ jobs:
       - name: iPhone build
         run: xcodebuild build -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO | tail -40
 
+  # The speed compiler writes one kind of code for Intel Macs and another for M chips, so it is checked on both.
+  speed-compiler:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sysctl -n machdep.cpu.brand_string && sh tools/jit/check.sh race
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 5

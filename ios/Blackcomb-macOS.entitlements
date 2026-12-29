@@ -15,5 +15,8 @@
 	<!-- The local automation server (Automation.swift) listens on 127.0.0.1 only, and only when switched on in Settings. -->
 	<key>com.apple.security.network.server</key>
 	<true/>
+	<!-- The speed compiler (EngineJIT.swift) writes machine code for heavy maths and runs it. Without this, macOS refuses and the engine stays on its slower path. -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
 </dict>
 </plist>

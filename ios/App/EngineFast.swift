@@ -25,13 +25,15 @@ final class FastUnit {
 
     static let memoBits: UInt64 = 15
     let table: UnsafeMutablePointer<Function>
+    private(set) var native: FastNative?
     private let count: Int
     let kind: Kind
     /// What the code took as fixed: outer numbers and functions. If one has changed since, the unit is made again.
     let captures: [(home: Scope, name: Symbol, value: Value)]
     private let members: [(object: Obj, name: String, value: Value)]
 
-    init(_ functions: [(code: [Ins], registers: Int, params: Int, memo: Bool)], kind: Kind, captures: [(home: Scope, name: Symbol, value: Value)], members: [(object: Obj, name: String, value: Value)]) {
+    init(_ functions: [(code: [Ins], registers: Int, params: Int, memo: Bool)], kind: Kind, captures: [(home: Scope, name: Symbol, value: Value)], members: [(object: Obj, name: String, value: Value)], compiles: Bool = true) {
+        let functions = compiles && !FastNative.off ? functions.map { (code: FastShape.tidy($0.code), registers: $0.registers, params: $0.params, memo: $0.memo) } : functions
         self.members = members
         count = functions.count
         self.kind = kind
@@ -46,6 +48,7 @@ final class FastUnit {
             }
             (table + n).initialize(to: Function(code: code, registers: f.registers, params: f.params, memo: memo))
         }
+        if compiles { native = FastNative(functions, memos: (0..<count).map { table[$0].memo }) }
     }
 
     deinit {
@@ -83,12 +86,32 @@ final class FastStack {
     static let registers = 1 << 20, depth = 60_000
     private let r0 = UnsafeMutablePointer<Double>.allocate(capacity: FastStack.registers)
     private let frames = UnsafeMutablePointer<FastUnit.Frame>.allocate(capacity: FastStack.depth)
-    deinit { r0.deallocate(); frames.deallocate() }
+    deinit { r0.deallocate(); frames.deallocate(); compiledStack?.deallocate() }
+    /// The compiled code calls with the processor's own stack; engines run on small threads, so it gets one of its own.
+    private static let stackBytes = 4 << 20
+    private var compiledStack: UnsafeMutableRawPointer?
+    private var context = [Int](repeating: 0, count: 7)
+
+    private func runNative(_ native: FastNative, fuel: inout Int, lists: UnsafeMutablePointer<FastList>?) throws -> Double {
+        let stack = compiledStack ?? UnsafeMutableRawPointer.allocate(byteCount: Self.stackBytes, alignment: 16)
+        compiledStack = stack
+        context[0] = fuel
+        context[2] = lists.map { Int(bitPattern: $0) } ?? 0
+        context[4] = Int(bitPattern: stack + Self.stackBytes)
+        context[5] = Int(bitPattern: r0 + Self.registers)
+        context[6] = Int(bitPattern: r0)
+        let status = context.withUnsafeMutableBufferPointer { native.run(context: $0.baseAddress!) }
+        fuel = context[0]
+        if status == 1 { throw Failure.limit }
+        if status == 2 { throw Failure.bail }
+        return Double(bitPattern: UInt64(bitPattern: Int64(context[3])))
+    }
 
     /// The first registers of the outermost call: arguments go in here, and a loop's outer names come back out.
     var base: UnsafeMutablePointer<Double> { r0 }
 
     func run(_ unit: FastUnit, fuel: inout Int, lists: UnsafeMutablePointer<FastList>?) throws -> Double {
+        if let native = unit.native { return try runNative(native, fuel: &fuel, lists: lists) }
         let table = unit.table
         var code = table[0].code, at = code, r = r0, depth = 0, left = fuel, here = 0
         let end = r0 + FastStack.registers
@@ -128,10 +151,10 @@ final class FastStack {
             case .round: r[Int(i.pointee.a)] = jsRound(r[Int(i.pointee.b)])
             case .max:
                 let x = r[Int(i.pointee.b)], y = r[Int(i.pointee.c)]
-                r[Int(i.pointee.a)] = x != x || y != y ? .nan : Double.maximum(x, y)
+                r[Int(i.pointee.a)] = jsMax(x, y)
             case .min:
                 let x = r[Int(i.pointee.b)], y = r[Int(i.pointee.c)]
-                r[Int(i.pointee.a)] = x != x || y != y ? .nan : Double.minimum(x, y)
+                r[Int(i.pointee.a)] = jsMin(x, y)
             case .atan2: r[Int(i.pointee.a)] = Foundation.atan2(r[Int(i.pointee.b)], r[Int(i.pointee.c)])
             case .hypot: r[Int(i.pointee.a)] = jsHypot([r[Int(i.pointee.b)], r[Int(i.pointee.c)]])
             case .maths: r[Int(i.pointee.a)] = FastCompiler.slowMaths[Int(i.pointee.c)].1(r[Int(i.pointee.b)])
@@ -239,6 +262,11 @@ final class FastStack {
         let m = Int32(a), n = Int32(b)
         if Double(m) == a, Double(n) == b, a != 0 { return Double(n & (n &- 1) == 0 ? m & (n &- 1) : m % n) }   // halving is most of them
     }
+    // Bigger whole numbers too: a quotient rounded up is one too high at most, which the sign gives away.
+    if a > 0, a < 4_503_599_627_370_496, b >= 1, b <= 2_147_483_647, a.rounded(.towardZero) == a, b.rounded(.towardZero) == b {
+        let r = a - (a / b).rounded(.towardZero) * b
+        return r < 0 ? r + b : r
+    }
     return a.truncatingRemainder(dividingBy: b)
 }
 
@@ -269,6 +297,14 @@ func jsHypot(_ values: [Double]) -> Double {
         sum = next
     }
     return sum.squareRoot() * largest
+}
+
+/// JavaScript puts -0 below 0, so when two numbers are equal only their signs can differ, and the bits settle it.
+@inline(__always) func jsMax(_ x: Double, _ y: Double) -> Double {
+    x != x || y != y ? .nan : x == y ? Double(bitPattern: x.bitPattern & y.bitPattern) : x > y ? x : y
+}
+@inline(__always) func jsMin(_ x: Double, _ y: Double) -> Double {
+    x != x || y != y ? .nan : x == y ? Double(bitPattern: x.bitPattern | y.bitPattern) : x < y ? x : y
 }
 
 @inline(__always) func jsRound(_ x: Double) -> Double {
@@ -315,6 +351,8 @@ final class FastCompiler {
     private(set) var outers: [Outer] = []
     private(set) var lists: [(object: Obj, kind: Kind, written: Bool)] = []
 
+    /// Whether turning this into machine code can pay for itself.
+    var compiles = true
     init(_ machine: Machine) { self.machine = machine }
 
     func function(_ o: Obj) -> FastUnit? {
@@ -345,7 +383,7 @@ final class FastCompiler {
                 let rest = try writeFunctions(from: 0, offset: 1)
                 // A function that reads an outer number the loop changes would see the old one.
                 for c in captures where outers.contains(where: { $0.assigned && $0.home === c.home && $0.name === c.name }) { throw Refuse() }
-                return FastUnit([main] + rest, kind: .number, captures: captures, members: members)
+                return FastUnit([main] + rest, kind: .number, captures: captures, members: members, compiles: compiles)
             } catch is Again { continue } catch { return nil }
         }
         return nil
@@ -870,6 +908,7 @@ extension Machine {
     func fastLoop(_ note: LoopNote, test: Node?, step: Node?, body: Node, bodyFirst: Bool = false, in scope: Scope) throws -> Bool {
         guard !note.slow else { return false }
         let compiler = FastCompiler(self)
+        compiler.compiles = note.turns < 0 || note.turns > 1000     // a loop is written afresh each time it starts
         guard let unit = compiler.loop(test: test, step: step, body: body, bodyFirst: bodyFirst, in: scope, keepsLast: lastMatters) else {
             note.slow = true
             return false
@@ -906,6 +945,7 @@ extension Machine {
         catch { throw Stop.limit }
         // Copying a long list in and out for a few turns is a loss. Twice, and this loop stays in the ordinary lane.
         if copied > 64, (before - fuel) * 4 < copied { note.losses += 1; if note.losses > 1 { note.slow = true } }
+        note.turns = before - fuel
         if before - fuel < 8 { note.short += 1; if note.short > 40 { note.slow = true } }
 
         for o in compiler.outers where o.assigned {
