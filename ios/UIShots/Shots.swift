@@ -49,8 +49,10 @@ final class Shots: XCTestCase {
         #endif
         sleep(2)
         shot(1)
-        let field = app.textFields.firstMatch
-        XCTAssert(field.waitForExistence(timeout: 20))
+        // By its placeholder: a web page has text fields of its own.
+        var field = app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS 'enter address'")).firstMatch
+        if !field.waitForExistence(timeout: 20) { field = app.textFields.firstMatch }
+        XCTAssert(field.waitForExistence(timeout: 5))
         #if os(macOS)
         field.click()
         app.typeKey("a", modifierFlags: .command)
