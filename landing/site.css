@@ -171,3 +171,4 @@ h1{font-size:clamp(2.5rem,7.4vw,5.2rem);font-weight:700;letter-spacing:-.035em;l
 .score strong{font-size:14px;line-height:20px}
 .speed details{margin-top:16px}
 .speed summary{cursor:pointer;color:var(--accent);padding:12px;font-size:15px}
+.shot-row picture{display:contents}
