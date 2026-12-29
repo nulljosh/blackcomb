@@ -117,4 +117,4 @@ h1{font-size:clamp(2.5rem,7.4vw,5.2rem);font-weight:700;letter-spacing:-.035em;l
 /* the 3D scenes sit under their heading, and on phones the note sits above the summit */
 .bk-3d{top:150px;height:calc(100% - 150px)}
 .bk.three .bk-pg{-webkit-mask-image:none;mask-image:none}
-@media (max-width:699px){.bk-3d{top:134px;height:calc(100% - 134px)}.bk-pill{top:auto;bottom:48px;right:14px}}
+@media (max-width:699px){.bk-3d{top:134px;height:calc(100% - 134px)}.bk-pill{top:auto;bottom:48px;right:14px}.bk.three .bk-pill{top:122px;bottom:auto}}
