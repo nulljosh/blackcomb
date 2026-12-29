@@ -791,6 +791,7 @@ func jsNumber(_ d: Double) -> String {
     if d.isInfinite { return d < 0 ? "-Infinity" : "Infinity" }
     if d == 0 { return "0" }
     if d < 0 { return "-" + jsNumber(-d) }
+    if d < 9e15, d == d.rounded(.down) { return String(Int(d)) }        // whole numbers are most of them
     let parts = "\(d)".split(separator: "e")
     let mantissa = parts[0].split(separator: ".")
     var digits = String(mantissa[0]) + (mantissa.count > 1 && mantissa[1] != "0" ? String(mantissa[1]) : "")
