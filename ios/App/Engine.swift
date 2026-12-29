@@ -119,6 +119,14 @@ final class Scope {
                 if let i = place(name) { list[i].slot = newValue } else { list.append((name, newValue)) }
             }
         }
+        /// Adds to the end of a piece of text where it lies. Anything else holding the text would make Swift copy all of it.
+        mutating func grow(_ name: Symbol, by more: String) -> Value? {
+            guard let i = place(name), case .string(var s) = list[i].slot.value else { return nil }
+            list[i].slot.value = .undefined
+            s += more
+            list[i].slot.value = .string(s)
+            return .string(s)
+        }
     }
     var vars = Vars()
     let parent: Scope?
@@ -321,7 +329,7 @@ final class FunctionNode {
 }
 
 /// What was learned about one loop in the script: whether the fast lane can take it.
-final class LoopNote { var slow = false, losses = 0, short = 0 }
+final class LoopNote { var slow = false, losses = 0, short = 0, turns = -1 }
 
 extension Node {
     /// The names a destructuring target declares.
@@ -1368,6 +1376,18 @@ final class Machine {
         }
     }
 
+    /// `text += more` as a statement: what to add and where, so that it can be done without copying the text there already.
+    /// Nil when it is anything else, with nothing done.
+    private func growth(_ e: Node, _ scope: Scope) throws -> (Symbol, Scope, String)? {
+        guard case .assign(.some(.add), .name(let name), let added) = e, let home = find(name, scope), let slot = home.vars[name],
+              !slot.dead, !slot.constant, case .string(let before) = slot.value else { return nil }
+        let more = try text(primitive(eval(added, scope)))
+        try spend(2 + more.utf8.count / 8)
+        guard before.utf8.count + more.utf8.count <= Self.longest * 3 else { throw Stop.limit }
+        if case .string(let now)? = home.vars[name]?.value, now == before {} else { home.vars[name]?.value = .string(before) }   // working out what to add changed it
+        return (name, home, more)
+    }
+
     private func operate(_ op: Op, _ a: Value, _ b: Value) throws -> Value {
         if case .number(let m) = a, case .number(let n) = b {   // nearly always, so it goes first
             switch op {
@@ -1508,7 +1528,11 @@ final class Machine {
         guard depth < 1200 else { throw Stop.limit }
         switch node {
         case .empty, .define: break
-        case .expression(let e): last = try eval(e, scope)
+        case .expression(let e):
+            if let (name, home, more) = try growth(e, scope) {
+                last = .undefined      // it is holding the text from last time, and is about to be replaced
+                last = home.vars.grow(name, by: more) ?? .undefined
+            } else { last = try eval(e, scope) }
         case .declare(let kind, let list):
             for (target, value) in list {
                 if value == nil, kind == "var", case .name(let n) = target, let home = find(n, scope), home !== root { continue }
