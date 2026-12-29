@@ -214,6 +214,17 @@ struct ArmAssembler {
         rarely { s in s.mark(slow); s.slowRemainder(i); s.compareNought(0); s.jump(ready) }
     }
 
+    /// The same for a power of two, with the answer in d4: all ones when it goes in, else nought.
+    private mutating func goesIn(_ i: FastUnit.Ins) {
+        let slow = label(), ready = label(), a = value(i.b, 0)
+        put(0x5EE1_B800, 4, a); put(0x5E61_D800, 3, 4); compare(a, 3); jump(if: .notEqual, slow)      // whole?
+        constant(3, 9_223_372_036_854_775_808); compare(a, 3); jump(if: .equal, slow)                 // one more than fits
+        put(0x5F00_5400 | UInt32(128 - Int(i.k).trailingZeroBitCount) << 16, 4, 4)                    // only the low bits
+        put(0x5EE0_9800, 4, 4)
+        mark(ready)
+        rarely { s in s.mark(slow); s.slowRemainder(i); s.put(0x5EE0_D800, 4, 0); s.jump(ready) }
+    }
+
     // MARK: Tests and choices
 
     /// Sets the flags for a conditional jump and says which of them means "jump". Each also gets not-a-number right.
@@ -257,8 +268,10 @@ struct ArmAssembler {
         guard FastShape.isTest(code[h].op) else { return nil }
         let sides = FastShape.sides(of: h, code, targets), head = code[h]
         guard divisibility || sides != nil else { return nil }
-        let flag: Flag
-        if divisibility { divides(i); flag = head.op == .ifEqualK ? .equal : .notEqual } else { flag = test(head) }
+        var flag = Flag.equal
+        // Going from doubles to whole registers and back is slow on these chips, so a choice stays among the doubles.
+        let among = divisibility && sides != nil && i.op == .remK && i.k > 1 && FastShape.isPowerOfTwo(i.k)
+        if among { goesIn(i) } else if divisibility { divides(i); flag = head.op == .ifEqualK ? .equal : .notEqual } else { flag = test(head) }
         guard let sides else { jump(if: flag, f * 100_000 + Int(head.a)); return 2 }
         // Both sides are worked out, their answers kept apart, and one is picked. Sums leave the flags alone.
         for (range, slot, d) in [(sides.first, Int32(-2), 6), (sides.other, Int32(-3), 7)] {
@@ -271,7 +284,9 @@ struct ArmAssembler {
         }
         held[-2] = nil; held[-3] = nil
         let result = code[sides.other.upperBound - 1].a, d = place(result)
-        put(0x1E60_0C00 | flag.rawValue << 12, d, 7, 6)       // the jump would go to the second side
+        // The jump would go to the second side.
+        if among { put(0x2E60_1C00, 4, head.op == .ifEqualK ? 7 : 6, head.op == .ifEqualK ? 6 : 7); move(d, 4) }
+        else { put(0x1E60_0C00 | flag.rawValue << 12, d, 7, 6) }
         store(result, d)
         return sides.other.upperBound - n
     }

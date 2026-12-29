@@ -15,6 +15,13 @@ final class FastNative {
     private let size: Int
 
     private typealias Entry = @convention(c) (UnsafeMutablePointer<Int>) -> Int
+#if arch(x86_64)
+    /// AVX: every Intel Mac since 2011.
+    private static let modern: Bool = {
+        var yes: Int32 = 0, size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.optional.avx1_0", &yes, &size, nil, 0) == 0 && yes == 1
+    }()
+#endif
     static let off = ProcessInfo.processInfo.environment["BLACKCOMB_NOJIT"] != nil
 
     init?(_ functions: [(code: [FastUnit.Ins], registers: Int, params: Int, memo: Bool)], memos: [UnsafeMutablePointer<FastUnit.Memo>?]) {
@@ -25,6 +32,7 @@ final class FastNative {
         a.build(functions, memos: memos)
         guard !a.tooFar else { return nil }
 #else
+        guard Self.modern else { return nil }
         var a = IntelAssembler()
         a.build(functions, memos: memos)
 #endif
@@ -334,11 +342,14 @@ private struct IntelAssembler {
     private var pool: [UInt64: Int] = [:]
     /// `op x, [a constant]`.
     mutating func sseConstant(_ prefix: UInt8, _ op: UInt8, _ x: Int, _ v: Double) {
-        let l = pool[v.bitPattern] ?? label()
-        pool[v.bitPattern] = l
         byte(prefix)
         if x > 7 { byte(0x44) }
-        byte(0x0F, op, reg(0, x, 5)); fixups.append((bytes.count, l)); int32(0)
+        byte(0x0F, op, reg(0, x, 5)); point(at: v)
+    }
+    private mutating func point(at v: Double) {
+        let l = pool[v.bitPattern] ?? label()
+        pool[v.bitPattern] = l
+        fixups.append((bytes.count, l)); int32(0)
     }
     mutating func constant(_ x: Int, _ v: Double) { if v.bitPattern == 0 { xor(x, x) } else { sseConstant(0xF2, 0x10, x, v) } }
 
@@ -450,13 +461,23 @@ private struct IntelAssembler {
     /// Far below anything `label()` hands out.
     static func entry(_ f: Int) -> Int { -1_000_000 - f }
 
+    /// Sums in the form that puts the answer anywhere (AVX), so nothing has to be copied first.
     private mutating func binary(_ i: FastUnit.Ins, _ op: UInt8) {
-        if let d = held[i.a], i.a != i.c || i.a == i.b { load(d, i.b); sse(op, d, slot: i.c) }
-        else { load(0, i.b); sse(op, 0, slot: i.c); store(i.a, 0) }
+        let d = held[i.a] ?? 0, from = held[i.b] ?? 0
+        load(from, i.b)
+        if let h = held[i.c] { sum(op, d, from, high: h > 7); byte(reg(3, d, h)) }
+        else { sum(op, d, from, high: false); byte(reg(2, d, Self.rbx)); int32(Int(i.c) * 8) }
+        store(i.a, d)
     }
-    private mutating func binaryK(_ i: FastUnit.Ins, _ op: UInt8) {
-        let d = held[i.a] ?? 0
-        load(d, i.b); sseConstant(0xF2, op, d, i.k); store(i.a, d)
+    private mutating func binaryK(_ i: FastUnit.Ins, _ op: UInt8, _ k: Double? = nil) {
+        let d = held[i.a] ?? 0, from = held[i.b] ?? 0
+        load(from, i.b)
+        sum(op, d, from, high: false); byte(reg(0, d, 5)); point(at: k ?? i.k)
+        store(i.a, d)
+    }
+    private mutating func sum(_ op: UInt8, _ d: Int, _ from: Int, high: Bool) {
+        let first: UInt8 = d < 8 ? 0x80 : 0, second = UInt8(~from & 15) << 3 | 3
+        if high { byte(0xC4, first | 0x41, second, op) } else { byte(0xC5, first | second, op) }
     }
     private mutating func pair(_ i: FastUnit.Ins, _ function: UInt) { load(0, i.b); load(1, i.c); out(function); store(i.a, 0) }
 
@@ -660,7 +681,7 @@ private struct IntelAssembler {
         if divisibility { leftOver(i, wanted: head.op == .ifEqualK) } else { ask(head) }
         let free = (Array(sides.first) + Array(sides.other)).allSatisfy {
             code[$0].op != .negate && code[$0].op != .abs && ($0 == sides.first.upperBound - 1 || $0 == sides.other.upperBound - 1 || held[code[$0].a] != nil)
-                && !(code[$0].a == code[$0].c && [.add, .sub, .mul, .div].contains(code[$0].op))
+                && ([.load].contains(code[$0].op) || held[code[$0].b] != nil)
         }
         if !free { move(15, 0) }
         let result = code[sides.other.upperBound - 1].a
@@ -693,7 +714,7 @@ private struct IntelAssembler {
         case .subK: binaryK(i, 0x5C)
         case .mulK: binaryK(i, 0x59)
         case .divK:
-            if FastShape.isPowerOfTwo(i.k) { let d = held[i.a] ?? 0; load(d, i.b); sseConstant(0xF2, 0x59, d, 1 / i.k); store(i.a, d) } else { binaryK(i, 0x5E) }
+            if FastShape.isPowerOfTwo(i.k) { binaryK(i, 0x59, 1 / i.k) } else { binaryK(i, 0x5E) }
         case .rem: remainder(i, constantDivisor: false)
         case .remK:
             if FastShape.isPowerOfTwo(i.k) {
