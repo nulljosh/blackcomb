@@ -20,7 +20,7 @@
 <link rel="canonical" href="https://blackcomb.jaybulb.com">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="site.css?v=14">
+<link rel="stylesheet" href="site.css?v=16">
 <script src="hero.js?v=9" defer></script>
 <script src="mountains.js?v=3" defer></script>
 </head>
@@ -55,6 +55,34 @@
     <article class="cell"><p class="label">Private</p><h3>Private tabs</h3><p>Nothing saved. Close the tab and it is gone.</p></article>
     <article class="cell"><p class="label">Answer</p><h3>Sums in the address bar</h3><p>Type one and the answer is there, worked out by Blackcomb&rsquo;s own small JavaScript engine.</p></article>
   </div>
+</section>
+
+<section class="speed" id="speed">
+  <h2>Quick at sums.</h2>
+  <p>We raced our own engine against the ones inside Safari, Chrome and Firefox. Eight races.</p>
+  <ul class="score">
+    <li><b>4</b><strong>Wins</strong><span>Counting, prime numbers and roots. We finish first.</span></li>
+    <li><b>2</b><strong>Second places</strong><span>Only Chrome was faster.</span></li>
+    <li><b>2</b><strong>Big losses</strong><span>Words and records. The others are more than 10 times faster.</span></li>
+  </ul>
+  <p class="small">This is for sums typed in the address bar, coming in the next Mac version. Web pages run on WebKit, like in Safari.</p>
+  <details><summary>Show the numbers</summary>
+  <div class="speed-box"><table>
+    <caption>Milliseconds, lower is better. The fastest is in blue.</caption>
+    <thead><tr><td></td><th scope="col">Blackcomb</th><th scope="col">Safari</th><th scope="col">Chrome</th><th scope="col">Firefox</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">A long loop</th><td class=win>69</td><td>454</td><td>167</td><td>309</td></tr>
+      <tr><th scope="row">Collatz chains</th><td class=win>116</td><td>135</td><td>288</td><td>187</td></tr>
+      <tr><th scope="row">Finding primes</th><td class=win>22</td><td>28</td><td>23</td><td>102</td></tr>
+      <tr><th scope="row">Sines and roots</th><td class=win>25</td><td>39</td><td>61</td><td>70</td></tr>
+      <tr><th scope="row">A prime sieve</th><td>46</td><td>67</td><td class=win>34</td><td>237</td></tr>
+      <tr><th scope="row">A big fractal</th><td>295</td><td>296</td><td class=win>279</td><td>330</td></tr>
+      <tr><th scope="row">Making objects</th><td>702</td><td>7</td><td>7</td><td class=win>6</td></tr>
+      <tr><th scope="row">Joining text</th><td>159</td><td class=win>6</td><td>11</td><td class=win>6</td></tr>
+    </tbody>
+  </table></div>
+  <p class="credit">Best of nine runs on a 2017 Intel iMac, December 2026, with start-up time taken off. We ran each browser&rsquo;s JavaScript engine on its own: the one in macOS 13 for Safari, Node 26 for Chrome, the 162 shell for Firefox. Objects and text are where we are still far behind.</p>
+  </details>
 </section>
 
 <section class="shots" id="shots">
