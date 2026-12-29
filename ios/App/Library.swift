@@ -118,6 +118,9 @@ final class Library: ObservableObject {
 
     /// Newest first. Visiting a page again moves it to the top instead of duplicating it.
     func record(title: String, url: String) {
+        // A page can give itself a title or an address of any size; neither belongs in a file read at every launch.
+        guard url.utf8.count <= 8192 else { return }
+        let title = title.count > 300 ? String(title.prefix(300)) : title
         history.removeAll { $0.url == url }
         history.insert(HistoryItem(title: title.isEmpty ? url : title, url: url), at: 0)
         if history.count > Library.historyLimit { history.removeLast(history.count - Library.historyLimit) }

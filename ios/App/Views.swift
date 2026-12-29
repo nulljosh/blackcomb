@@ -202,6 +202,8 @@ struct PageView: View {
             Text("Bookmarks, the reading list and site rules stay.")
         }
         .onChange(of: services.addressFocusTick) { _, _ in editing = true }
+        .onChange(of: editing) { _, on in page.editing = on }
+        .onDisappear { page.editing = false }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         // Like every browser: tapping the address selects all of it, so typing replaces it.
@@ -265,6 +267,15 @@ struct PageView: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(services.agentActive && !page.isPrivate ? AnyShapeStyle(Color.accentColor.opacity(0.22)) : AnyShapeStyle(.quaternary),
                     in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        // A thin line that fills as the page loads, as Safari's does.
+        .overlay(alignment: .bottomLeading) {
+            if page.loading {
+                GeometryReader { box in Color.accentColor.frame(width: box.size.width * page.progress) }
+                    .frame(height: 2)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var addressIcon: String {
@@ -330,10 +341,16 @@ struct Suggestions: View {
     @ObservedObject var library: Library
     let engine: SearchEngine
     let pick: (String) -> Void
+    /// What Blackcomb's own engine makes of the text, when it is a sum or a line of JavaScript.
+    @State private var answer: String?
 
     var body: some View {
         let hits = library.suggestions(for: query)
         VStack(alignment: .leading, spacing: 0) {
+            if let answer {
+                row("equal", answer, "Copy") { copyToPasteboard(answer) }
+                    .accessibilityLabel("Answer: \(answer). Copies it.")
+            }
             row("magnifyingglass", "Search \(engine.name) for \u{201C}\(query)\u{201D}", nil) { pick(query) }
             ForEach(hits, id: \.url) { b in
                 row(library.isBookmarked(b.url) ? "star" : "clock", b.title, siteName(b.url)) { pick(b.url) }
@@ -342,6 +359,13 @@ struct Suggestions: View {
         .padding(.vertical, 4)
         .background(.bar)
         .overlay(alignment: .bottom) { Divider() }
+        .task(id: query) {
+            let typed = query
+            try? await Task.sleep(for: .milliseconds(80))   // wait for a pause in the typing
+            if Task.isCancelled { return }
+            let found = await Task.detached(priority: .userInitiated) { Engine.answer(typed) }.value
+            if !Task.isCancelled { answer = found.map { $0.count > 200 ? String($0.prefix(200)) + "…" : $0 } }
+        }
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String?, action: @escaping () -> Void) -> some View {

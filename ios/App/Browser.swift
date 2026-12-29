@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 enum SearchEngine: String, CaseIterable, Identifiable {
-    case duckDuckGo, brave, ecosia, startpage, google
+    case google, duckDuckGo, brave, ecosia, startpage
     var id: String { rawValue }
 
     var name: String {
@@ -73,6 +73,11 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     @Published var canBack = false
     @Published var canForward = false
     @Published var secure = false
+    /// How much of the page has arrived, 0 to 1. Drawn as the line under the address.
+    @Published var progress = 0.0
+    /// True while this page's address field has the cursor, so a page that moves on doesn't type over you.
+    var editing = false
+    private var watches: [NSKeyValueObservation] = []
     /// A link asked for a new window (target=_blank). The tab list opens it as a tab.
     var onNewTab: ((URL) -> Void)?
     /// Something worth saving changed (a page finished loading).
@@ -86,13 +91,33 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         self.isPrivate = isPrivate
         let config = WKWebViewConfiguration()
         config.websiteDataStore = isPrivate ? .nonPersistent() : services.dataStore
+        // WebKit leaves "Safari" off its user agent, and sites that look for it serve an old or cut-down page.
+        let os = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        #if os(iOS)
+        config.applicationNameForUserAgent = "Version/\(os).0 Mobile/15E148 Safari/604.1"
+        config.allowsInlineMediaPlayback = true                  // a film plays in the page on iPhone, as in Safari
+        #else
+        config.applicationNameForUserAgent = "Version/\(os).0 Safari/605.1.15"
+        #endif
+        config.preferences.isElementFullscreenEnabled = true       // the full screen button in film players
+        config.preferences.javaScriptCanOpenWindowsAutomatically = false   // a page opens a window when you click, not by itself
         web = WKWebView(frame: .zero, configuration: config)
+        #if os(macOS)
+        web.allowsMagnification = true                           // pinch to zoom on a trackpad
+        #endif
         super.init()
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
         services.blocker.register(web)
         services.siteBlocker.register(web)
+        // The navigation delegate only speaks when a load starts and ends. Watching the web view also catches
+        // what happens between, and sites that change address without loading one (YouTube, GitHub).
+        watches = [watch(\.url), watch(\.title), watch(\.isLoading), watch(\.canGoBack), watch(\.canGoForward),
+                   watch(\.hasOnlySecureContent),
+                   web.observe(\.estimatedProgress) { [weak self] _, _ in
+                       MainActor.assumeIsolated { if let self { self.progress = self.web.estimatedProgress } }
+                   }]
         go(start ?? services.settings.homepage)
     }
 
@@ -112,6 +137,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
 
     func go(_ input: String) {
         guard let u = resolve(input, engine: services.settings.engine) else { return }
+        editing = false   // what was typed has been sent, so the address may follow the page again
         web.load(URLRequest(url: u))
     }
 
@@ -140,8 +166,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         for c in all.values { c.resume() }
     }
 
+    private func watch<Value>(_ key: KeyPath<WKWebView, Value>) -> NSKeyValueObservation {
+        web.observe(key) { [weak self] _, _ in MainActor.assumeIsolated { self?.sync() } }
+    }
+
     private func sync() {
-        address = web.url?.absoluteString ?? address
+        if !editing { address = web.url?.absoluteString ?? address }
         title = web.title.flatMap { $0.isEmpty ? nil : $0 } ?? web.url?.host() ?? "New Tab"
         loading = web.isLoading
         canBack = web.canGoBack
@@ -270,7 +300,8 @@ final class Tabs: ObservableObject {
     var page: Page { pages.first { $0.id == current } ?? pages[0] }
 
     private func wire(_ p: Page) {
-        p.onNewTab = { [weak self] url in self?.add(url.absoluteString) }
+        // A page that keeps opening windows stops at 100 tabs.
+        p.onNewTab = { [weak self] url in if let self, self.pages.count < 100 { self.add(url.absoluteString) } }
         p.onChange = { [weak self] in self?.save() }
     }
 

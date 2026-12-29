@@ -44,7 +44,10 @@ jobs:
       - run: xcodegen generate
         working-directory: ios
       - name: Tests on the Mac
-        run: xcodebuild test -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO | tail -60
+        run: TEST_RUNNER_BLACKCOMB_QA=1 xcodebuild test -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/test.log" | tail -60
+      - name: What the heavy pages did (WebGL, three.js, films, floods)
+        if: always()
+        run: grep -E 'QA:|skipped' "$RUNNER_TEMP/test.log" || true
       - name: iPhone build
         run: xcodebuild build -project ios/*.xcodeproj -scheme 'Blackcomb' -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO | tail -40
 
