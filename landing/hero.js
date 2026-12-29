@@ -6,21 +6,33 @@ document.addEventListener('DOMContentLoaded', function () {
   var n = 1;
   var LOCK = '<svg viewBox="0 0 12 12"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-7a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>';
   // A fifth field names a live three.js scene that fills the page.
+  // Made-up sites with their own words, so nobody else's pages or names are copied. A fifth field names a 3D scene.
   var SITES = [
     ['demo: three.js galaxy', 'Galaxy, 20,000 stars', 'Demo scene, three.js', 'Saved to Reading List', 'galaxy'],
-    ['en.wikipedia.org/wiki/Blackcomb_Peak', 'Blackcomb Peak', 'Wikipedia', '12 trackers blocked'],
+    ['dailysummit.example', 'The Daily Summit', 'news', '31 trackers blocked'],
     ['demo: three.js terrain', 'Endless terrain', 'Demo scene, three.js', 'Saved to Reading List', 'terrain'],
-    ['webkit.org/blog', 'WebKit blog', 'webkit.org', 'Saved to Reading List'],
+    ['peakpedia.example/Blackcomb', 'Blackcomb Peak', 'wiki', 'Reading aloud, 4 min'],
+    ['treeline.example', 'Treeline', 'forum', '3 matches for "snow"'],
     ['demo: three.js torus knot', 'Torus knot', 'Demo scene, three.js', 'Saved to Reading List', 'knot'],
-    ['news.ycombinator.com', 'Hacker News', 'news.ycombinator.com', '3 matches for "webkit"'],
-    ['developer.apple.com/documentation/webkit', 'WebKit documentation', 'Apple Developer', 'Reading aloud, 6 min'],
-    ['private tab', 'New private tab', 'Nothing is recorded', 'Private: nothing saved'],
-    ['www.bbc.com/news', 'BBC News', 'bbc.com', '31 trackers blocked'],
-    ['github.com/nulljosh/blackcomb', 'nulljosh/blackcomb', 'GitHub', 'Saved to Reading List'],
-    ['www.whistlerblackcomb.com', 'Whistler Blackcomb', 'whistlerblackcomb.com', '18 trackers blocked'],
-    ['en.wikipedia.org/wiki/WebKit', 'WebKit', 'Wikipedia', 'Reading aloud, 9 min']
+    ['private tab', 'New private tab', 'private', 'Private: nothing saved'],
+    ['liftreport.example', 'Lift report', 'lifts', '12 trackers blocked'],
+    ['github.com/nulljosh/blackcomb', 'nulljosh/blackcomb', 'repo', 'Saved to Reading List']
   ];
+  // Each kind of page, as [tag, class, text or children].
+  var PEAK = ['div', 'pic', [['i'], ['i'], ['i']]];
+  var rows = function (cls, list) { return list.map(function (r) { return ['div', cls, [['b', '', r[0]], ['span', '', r[1]]]]; }); };
+  var PAGES = {
+    news: function (t) { return [['div', 'mast', t], ['div', 'cols', [['div', '', [PEAK, ['h4', '', 'First snow settles on the upper mountain'], ['p', '', 'Thirty centimetres fell overnight, and the early crowd was on the first chair before eight.']]],
+      ['div', '', rows('story', [['Village lights go up this weekend', 'Town'], ['A quieter way up through the trees', 'Trails'], ['Why the valley fog stays till noon', 'Weather']])]]]]; },
+    wiki: function (t) { return [['h4', 'rule', t], ['div', 'cols', [['div', '', [['p', '', 'Blackcomb is a mountain above Whistler, British Columbia. Its glacier sits near the top, and a gondola links it to the mountain across the valley.'], ['p', '', 'The long runs drop through open bowls into the forest and end in the village.']]],
+      ['div', 'facts', [PEAK, ['span', '', 'Coast Mountains'], ['span', '', 'British Columbia']]]]]]; },
+    forum: function (t) { return [['div', 'mast warm', t]].concat(rows('post', [['How deep is the snow at the top today?', '84 points, 31 comments'], ['I mapped every bench on the valley trail', '212 points, 47 comments'], ['Show: a tiny browser for big mountains', '156 points, 62 comments'], ['Best wax for wet snow?', '39 points, 18 comments']])); },
+    lifts: function (t) { return [['h4', 'rule', t]].concat(rows('lift open', [['Village Gondola', 'Open'], ['Glacier Chair', 'Open'], ['Ridge Express', 'Open']]), rows('lift', [['Summit T-bar', 'Wind hold']])); },
+    repo: function (t) { return [['h4', 'rule', t]].concat(rows('file', [['ios/App', 'Own JavaScript engine'], ['landing', 'The mountains move'], ['worker', 'Search demo'], ['LICENSE', 'Apache 2.0'], ['README.md', 'Version 2.0']])); },
+    private: function () { return [['div', 'shade', [['h4', '', 'This tab keeps nothing'], ['p', '', 'No history, no cookies left behind. Close it and it is gone.']]]]; }
+  };
   var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  var build = function (into, d) { var e = into.appendChild(el(d[0], d[1])); if (typeof d[2] === 'string') e.textContent = d[2]; else (d[2] || []).forEach(function (c) { build(e, c); }); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, still ? 0 : ms); }); };
   // One WebGL canvas for all the scenes. If three.js or WebGL is unavailable, the page keeps its placeholder lines.
   var cv = el('canvas', 'bk-3d'), cur = null, paint = function () {};
@@ -62,7 +74,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var priv = s[0] === 'private tab';
       a.className = 'bk' + (s[4] ? ' three' : ''); cur = s[4] || null; if (still) paint(); bar.className = 'bk-bar' + (priv ? ' priv' : ''); bar.innerHTML = priv ? '' : LOCK;
       var url = bar.appendChild(el('span')); load.className = 'bk-load'; load.style.transform = 'scaleX(0)';
-      pg.textContent = ''; pg.appendChild(el('b', '', s[1])); pg.appendChild(el('span', '', s[2])); for (var j = 0; j < 12; j++) pg.appendChild(el('i'));
+      pg.textContent = ''; pg.className = 'bk-pg' + (s[4] ? '' : ' k-' + s[2]);
+      (s[4] ? [['b', '', s[1]], ['span', '', s[2]]] : PAGES[s[2]](s[1])).forEach(function (d) { build(pg, d); });
       pill.textContent = s[3];
       var text = priv ? 'Private' : s[0];
       if (still || first) { url.textContent = text; load.className = 'bk-load done'; a.classList.add('loaded', 'done'); return wait(first ? 2600 + i * 400 : 0); }
