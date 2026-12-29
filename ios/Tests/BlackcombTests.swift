@@ -241,17 +241,24 @@ final class PageAsksTests: XCTestCase {
                      "webViewDidClose:"]
         #if os(macOS)
         names.append("webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:")
+        #else
+        names.append("webView:contextMenuConfigurationForElement:completionHandler:")
         #endif
         for name in names { XCTAssertTrue(page.responds(to: NSSelectorFromString(name)), name) }
     }
 
     func testPopupStaysTiedToItsOpener() async throws {
         let t = Tabs(services: makeServices())
-        t.page.web.loadHTMLString("<p>opener</p>", baseURL: URL(string: "https://example.com"))
+        let opener = t.page
+        t.add("")   // a neighbour, so closing the pop-up has somewhere wrong to go
+        t.current = opener.id
+        opener.web.loadHTMLString("<p>opener</p>", baseURL: URL(string: "https://example.com"))
         try await Task.sleep(for: .seconds(2))
-        let tied = try await t.page.web.evaluateJavaScript("window.open('about:blank') !== null") as? Bool
+        let tied = try await opener.web.evaluateJavaScript("window.open('about:blank') !== null") as? Bool
         XCTAssertEqual(tied, true)
-        XCTAssertEqual(t.pages.count, 2)
+        XCTAssertEqual(t.pages.count, 3)
+        t.close(t.page)
+        XCTAssertEqual(t.current, opener.id)
     }
 
     func testLinksFromAPrivateTabStayPrivate() {

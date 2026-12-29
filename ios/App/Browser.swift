@@ -90,8 +90,11 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     var onClose: ((Page) -> Void)?
     /// Opened by another page's script, so it shows its web view even before it has an address.
     private(set) var isPopup = false
-    /// Dialogs shown since the last load (PageUI.swift).
+    /// The tab whose link or script opened this one. Closing this one goes back there.
+    var openerID: UUID?
+    /// Dialogs opened one straight after another, and when the last was answered (PageUI.swift).
     var dialogs = 0
+    var lastAnswer = Date.distantPast
     /// The address that did not load, for Try Again.
     private(set) var failedURL: URL?
     /// Something worth saving changed (a page finished loading).
@@ -209,7 +212,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     }
 
     private func sync() {
-        if !editing { address = web.url?.absoluteString ?? address }
+        if !editing { address = (errorMessage == nil ? nil : failedURL?.absoluteString) ?? web.url?.absoluteString ?? address }
         title = web.title.flatMap { $0.isEmpty ? nil : $0 } ?? web.url?.host() ?? "New Tab"
         loading = web.isLoading
         canBack = web.canGoBack
@@ -231,8 +234,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) {
         sync()
         let error = e as NSError
-        // Cancelled, or turned into a download (WebKit's code 102): neither is a failure.
-        if error.code != NSURLErrorCancelled, !(error.domain == "WebKitErrorDomain" && error.code == 102) {
+        // Cancelled, turned into a download (WebKit's code 102) or handed to the media player (204): not failures.
+        if error.code != NSURLErrorCancelled, !(error.domain == "WebKitErrorDomain" && [102, 204].contains(error.code)) {
             errorMessage = e.localizedDescription
             failedURL = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL
             if !editing, let failedURL { address = failedURL.absoluteString }
@@ -299,8 +302,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         // A tapped mail, phone or text link goes straight there. Anything else opens another app only after a yes.
         if tapped && ["mailto", "tel", "sms"].contains(scheme) {
             openExternally(url)
-        } else if await ask(over: web, title: "Open in another app?",
-                            message: "\(web.url?.host() ?? "This page") wants to open a \(scheme) link.", ok: "Open") != nil {
+        } else if await mayLeave(for: scheme) {
             openExternally(url)
         }
         return (.cancel, preferences)
@@ -380,7 +382,8 @@ final class Tabs: ObservableObject {
         p.onBackgroundTab = { [weak self, weak p] url in
             if let self, self.pages.count < 100 { self.add(url.absoluteString, isPrivate: p?.isPrivate ?? false, background: true) }
         }
-        p.onAdopt = { [weak self] child, background in
+        p.onAdopt = { [weak self, weak p] child, background in
+            child.openerID = p?.id
             if let self, self.pages.count < 100 { self.insert(child, background: background) }
         }
         p.onClose = { [weak self] p in self?.close(p) }
@@ -412,7 +415,7 @@ final class Tabs: ObservableObject {
             if closed.count > 20 { closed.removeFirst() }
         }
         pages.remove(at: i)
-        if current == p.id { current = pages[min(i, pages.count - 1)].id }
+        if current == p.id { current = pages.first { $0.id == p.openerID }?.id ?? pages[min(i, pages.count - 1)].id }
         save()
     }
 

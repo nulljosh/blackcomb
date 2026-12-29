@@ -16,6 +16,8 @@
 	<string>A website you allow can use the camera, and you can take a photo to upload.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A website you allow can hear you, for calls and voice messages.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>A website you allow can see where you are, for maps and nearby results.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>A website you allow can see where you are, for maps and nearby results.</string>
 	<key>CFBundleURLTypes</key>
