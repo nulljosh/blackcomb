@@ -44,6 +44,14 @@ final class Library: ObservableObject {
         bookmarks = load("bookmarks.json") ?? []
         history = load("history.json") ?? []
         saved = load("saved.json") ?? []
+        tellWatch()
+    }
+
+    /// The watch carries the newest pages of the reading list.
+    private func tellWatch() {
+        #if os(iOS)
+        WatchLink.shared.send(summary: "", rows: saved.prefix(12).map { ["title": $0.title, "detail": URL(string: $0.url)?.host() ?? "", "body": String($0.text.prefix(2500))] })
+        #endif
     }
 
     // MARK: Reading list
@@ -55,12 +63,14 @@ final class Library: ObservableObject {
         saved.removeAll { $0.url == url }
         saved.insert(SavedPage(title: title.isEmpty ? url : title, url: url, text: text), at: 0)
         save(saved, to: "saved.json")
+        tellWatch()
     }
 
     func removeSaved(_ items: [SavedPage]) {
         let ids = Set(items.map(\.id))
         saved.removeAll { ids.contains($0.id) }
         save(saved, to: "saved.json")
+        tellWatch()
     }
 
     // MARK: Bookmarks
