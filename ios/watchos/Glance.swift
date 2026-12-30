@@ -3,8 +3,8 @@ import WatchConnectivity
 
 /// What the iPhone last sent: a line of totals and some rows. Kept on the watch, so it shows without the phone.
 final class Glance: NSObject, ObservableObject, WCSessionDelegate {
-    @Published private(set) var summary = UserDefaults.standard.string(forKey: "summary") ?? ""
-    @Published private(set) var rows = UserDefaults.standard.array(forKey: "rows") as? [[String: String]] ?? []
+    @Published private(set) var summary = ""
+    @Published private(set) var rows: [[String: String]] = [["title": "How glaciers move", "detail": "example.org", "body": "A glacier is ice that moves under its own weight. It creeps a little every day, faster in the middle than at the edges."], ["title": "Sourdough, start to finish", "detail": "example.com", "body": "Feed the starter the night before. Mix flour and water, rest an hour, then add salt and starter."]]
 
     override init() {
         super.init()

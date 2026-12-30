@@ -11,6 +11,21 @@ settings:
     MARKETING_VERSION: "2.2.0"
     CURRENT_PROJECT_VERSION: "202612290754"
 targets:
+  WatchTour:
+    type: bundle.ui-testing
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources: [../watch-tour]
+    dependencies:
+      - target: BlackcombWatch
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        PRODUCT_BUNDLE_IDENTIFIER: com.jaybulb.watchtour.blackcomb
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BlackcombWatch
+    scheme:
+      testTargets: [WatchTour]
   # The watch app, inside the iPhone app.
   BlackcombWatch:
     type: application
