@@ -36,20 +36,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: store, path: ios/out }
       - name: iPhone launch screenshots
-        continue-on-error: true
         run: |
           export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
-          xcodebuild build -quiet -project Blackcomb.xcodeproj -scheme Blackcomb -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -quiet -project Blackcomb.xcodeproj -scheme Blackcomb -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO
           ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; a=[x for k,v in d.items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone")]; a.sort(key=lambda x: "Pro Max" not in x["name"]); print(a[0]["udid"])')
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100
-          xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/Blackcomb.app
+          xcrun simctl install "$ID" build/sim/Build/Products/Release-iphonesimulator/Blackcomb.app
           mkdir -p shots
           xcrun simctl launch "$ID" com.nulljosh.lucarne -hasSeenWelcome YES
           sleep 30; xcrun simctl io "$ID" screenshot shots/start.png
           xcrun simctl terminate "$ID" com.nulljosh.lucarne
           xcrun simctl launch "$ID" com.nulljosh.lucarne -hasSeenWelcome YES -homepage https://en.wikipedia.org/wiki/Blackcomb_Peak
           sleep 30; xcrun simctl io "$ID" screenshot shots/page.png
+          # still running? Apple opens the release build, and turned 2.0.0 down for crashing right here
+          xcrun simctl spawn "$ID" launchctl list | grep lucarne || { echo "::error::it crashed"; cp ~/Library/Logs/DiagnosticReports/Blackcomb* shots/ 2>/dev/null; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: ios/shots, if-no-files-found: ignore }
